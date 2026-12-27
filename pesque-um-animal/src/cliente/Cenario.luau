@@ -29,7 +29,7 @@ local TEMPO = if celular then 0.0015 else 0.0025 -- segundos por quadro para clo
 local PEDIDOS = 3 -- moldes na fila da Fábrica ao mesmo tempo
 local FUNDO = { parede = true } -- tipos que têm uma versão para muito longe
 local SEMPRE = { nuvem = true, planeta = not celular, vulcao = not celular, templo = not celular, castelogelo = not celular } -- silhuetas que nunca voltam a ser bloco
-local SEM_SOMBRA = { capim = true, flor = true, concha = true, estrela = true, espuma = true, duna = true, vaga = true, pocalava = true, placagelo = true, estrelinha = true, nuvem = true, voragem = true, leira = true }
+local SEM_SOMBRA = { capim = true, flor = true, concha = true, estrela = true, espuma = true, duna = true, vaga = true, pocalava = true, placagelo = true, estrelinha = true, nuvem = true, voragem = true, leira = true, trilha = true, deck = true, calcada = true }
 local UV = { parede = 0.11, cais = 0.14, naviopirata = 0.12, templo = 0.1, vulcao = 0.07, castelogelo = 0.1, celeiro = 0.13, casa = 0.14 }
 
 local vagas: { any } = {}

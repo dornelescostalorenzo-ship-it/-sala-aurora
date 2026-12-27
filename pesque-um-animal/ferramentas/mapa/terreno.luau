@@ -29,28 +29,56 @@ return function(D)
 		end
 
 		-- avenida de terra e os ramais de cada base
-		bloco("Estrada", V3(18, 0.28, 336), CF(0, 0, 24 + 168), TERRA, M.Ground, { Sombra = false })
-		P.xadrez("EstradaXadrez", -9, 9, 24, 360, 0.03, 9, TERRA2, { Esp = 0.28, Mat = M.Ground })
-		bloco("Calcadao", V3(196, 0.28, 10), CF(0, 0.005, 38.5), TERRA, M.Ground, { Sombra = false })
-		P.xadrez("CalcadaoXadrez", -98, 98, 33.5, 43.5, 0.035, 10, TERRA2, { Esp = 0.28, Mat = M.Ground })
-		for i = 0, 34 do
-			for _, s in { -1, 1 } do
-				if rnd() < 0.55 then
-					bloco("BordaEstrada", V3(rnd(1.4, 3), 0.27, rnd(4, 8)), CF(s * 9.8, 0, 50 + i * 9 + rnd(-2, 2)), TERRA, M.Ground, { Sombra = false })
+		bloco("Estrada", V3(17, 0.2, 336), CF(0, 0, 24 + 168), TERRA, M.Ground, { Sombra = false })
+		for t = 0, 6 do
+			local z0 = 24 + t * 48
+			marcado("Trilha", function()
+				for k = 0, 3 do
+					if z0 + k * 12 >= 40 then
+						malha("trilha", CF(0, 0, z0 + k * 12 + 6) * ANG(0, math.pi * ((t + k) % 2), 0), { V = (t * 2 + k) % 3 + 1 })
+					end
 				end
-			end
+				P.xadrez("EstradaXadrez", -9, 9, z0, z0 + 48, 0.03, 9, TERRA2, { Esp = 0.28, Mat = M.Ground, Par = t })
+				for i = 0, 4 do
+					for _, s in { -1, 1 } do
+						if rnd() < 0.55 and z0 > 40 then
+							bloco("BordaEstrada", V3(rnd(1.4, 3), 0.27, rnd(4, 8)), CF(s * 9.8, 0, z0 + 4 + i * 9 + rnd(-2, 2)), TERRA, M.Ground, { Sombra = false })
+						end
+					end
+				end
+			end)
+		end
+		bloco("Calcadao", V3(196, 0.1, 10), CF(0, 0, 38.5), "#8A5F38", M.Ground, { Sombra = false })
+		for i = 0, 13 do
+			marcado("Deck", function()
+				malha("deck", CF(-91 + i * 14, 0, 38.5), { V = P.variante(3) })
+				P.xadrez("CalcadaoXadrez", -98 + i * 14, -84 + i * 14, 33.5, 43.5, 0.035, 7, "#D29A5E", { Esp = 0.28, Mat = M.WoodPlanks, Par = 0 })
+				P.xadrez("CalcadaoXadrez", -98 + i * 14, -84 + i * 14, 33.5, 43.5, 0.03, 7, "#C48C50", { Esp = 0.28, Mat = M.WoodPlanks, Par = 1 })
+			end)
 		end
 		for _, z in D.ZS do
 			for _, s in { -1, 1 } do
 				-- o portão fica 9,5 para o lado do centro da base (ver bases.luau)
-				bloco("Ramal", V3(22, 0.28, 12), CF(s * 17, 0.01, z - 9.5 * s), TERRA, M.Ground, { Sombra = false })
-				bloco("RamalXadrez", V3(6, 0.3, 6), CF(s * 12, 0.02, z - 9.5 * s - 3), TERRA2, M.Ground, { Sombra = false })
-				bloco("RamalXadrez", V3(6, 0.3, 6), CF(s * 18, 0.02, z - 9.5 * s + 3), TERRA2, M.Ground, { Sombra = false })
-				bloco("RamalXadrez", V3(4, 0.3, 6), CF(s * 23, 0.02, z - 9.5 * s - 3), TERRA2, M.Ground, { Sombra = false })
+				bloco("Ramal", V3(22, 0.2, 11), CF(s * 17, 0.005, z - 9.5 * s), TERRA, M.Ground, { Sombra = false })
+				marcado("Trilha", function()
+					for k = 0, 1 do
+						malha("trilha", CF(s * (13 + k * 10.6), 0.01, z - 9.5 * s) * ANG(0, math.pi / 2, 0), { V = P.variante(3), S = V3(12 / 18, 1, 10.6 / 12) })
+					end
+					bloco("RamalXadrez", V3(6, 0.3, 6), CF(s * 12, 0.02, z - 9.5 * s - 3), TERRA2, M.Ground, { Sombra = false })
+					bloco("RamalXadrez", V3(6, 0.3, 6), CF(s * 18, 0.02, z - 9.5 * s + 3), TERRA2, M.Ground, { Sombra = false })
+					bloco("RamalXadrez", V3(4, 0.3, 6), CF(s * 23, 0.02, z - 9.5 * s - 3), TERRA2, M.Ground, { Sombra = false })
+				end)
 			end
 		end
-		bloco("Praca", V3(76, 0.3, 40), CF(0, 0, 374), "#D9D2E6", M.Cobblestone, { Sombra = false })
-		P.xadrez("PracaXadrez", -38, 38, 354, 394, 0.03, 9.5, "#C6BCD9", { Esp = 0.3, Mat = M.Cobblestone })
+		bloco("Praca", V3(76, 0.2, 40), CF(0, 0, 374), "#D9D2E6", M.Cobblestone, { Sombra = false })
+		marcado("Calcada", function()
+			for i = 0, 3 do
+				for j = 0, 1 do
+					malha("calcada", CF(-28.5 + i * 19, 0, 364 + j * 20), { V = (i + j) % 2 + 1 })
+				end
+			end
+			P.xadrez("PracaXadrez", -38, 38, 354, 394, 0.03, 9.5, "#C6BCD9", { Esp = 0.3, Mat = M.Cobblestone })
+		end)
 	end)
 
 	-- PENHASCOS ---------------------------------------------------------------------------
