@@ -1479,6 +1479,24 @@ function ConstrutorAnimal.Escala(animalId: string, fator: number?): number
 	return e * math.clamp((fator or 1) ^ 0.38, 0.8, 1.5)
 end
 
+-- Deixa só as peças maiores (versão leve para quem está longe ou em listas grandes).
+local function simplificar(modelo: Model, maximo: number)
+	local lista = {}
+	for _, p in modelo:GetChildren() do
+		if p:IsA("BasePart") and p.Transparency < 1 then
+			local a, b, c = p.Size.X, p.Size.Y, p.Size.Z
+			table.insert(lista, { P = p, Area = a * b * c / math.min(a, b, c) })
+		end
+	end
+	table.sort(lista, function(x, y)
+		return x.Area > y.Area
+	end)
+	for i = maximo + 1, #lista do
+		lista[i].P:Destroy()
+	end
+end
+
+--[[ opcoes: Escala (fixa), Fator (tamanho sorteado), Silhueta (tudo escuro), SemParticulas, Maximo (limite de peças) ]]
 function ConstrutorAnimal.Criar(animalId: string, mutacao: string?, opcoes): Model
 	opcoes = opcoes or {}
 	local animal = Animais.PorId[animalId]
@@ -1556,7 +1574,21 @@ function ConstrutorAnimal.Criar(animalId: string, mutacao: string?, opcoes): Mod
 	modelo:SetAttribute("Topo", maximo.Y)
 	modelo:SetAttribute("Raio", (maximo - minimo).Magnitude / 2)
 	modelo:SetAttribute("Centro", (maximo + minimo) / 2)
+	if opcoes.Maximo then
+		simplificar(modelo, opcoes.Maximo)
+	end
 	return modelo
+end
+
+-- Raio do animal na escala 1 (monta uma vez e guarda). Serve para caber certinho em cada lugar.
+local raios: { [string]: number } = {}
+function ConstrutorAnimal.RaioBase(animalId: string): number
+	if not raios[animalId] then
+		local m = ConstrutorAnimal.Criar(animalId, nil, { Escala = 1, SemParticulas = true })
+		raios[animalId] = m:GetAttribute("Raio")
+		m:Destroy()
+	end
+	return raios[animalId]
 end
 
 ConstrutorAnimal.CorRaridade = function(animalId: string): Color3

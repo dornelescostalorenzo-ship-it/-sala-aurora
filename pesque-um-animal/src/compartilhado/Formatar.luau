@@ -70,4 +70,10 @@ function Formatar.Peso(kg: number): string
 	return (if kg >= 100 then string.format("%.0f", kg) else virgula(string.format("%.1f", kg))) .. " kg"
 end
 
+-- string.upper não conhece acentos; esta conhece.
+local ACENTOS = { ["á"] = "Á", ["à"] = "À", ["â"] = "Â", ["ã"] = "Ã", ["é"] = "É", ["ê"] = "Ê", ["í"] = "Í", ["ó"] = "Ó", ["ô"] = "Ô", ["õ"] = "Õ", ["ú"] = "Ú", ["ç"] = "Ç" }
+function Formatar.Maiusculas(texto: string): string
+	return string.upper((string.gsub(texto, utf8.charpattern, ACENTOS)))
+end
+
 return Formatar
