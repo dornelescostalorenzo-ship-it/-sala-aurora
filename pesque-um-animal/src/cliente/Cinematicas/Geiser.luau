@@ -20,8 +20,8 @@ return function(p)
 	for i = 1, 15 do -- fervura
 		local a, r = i * 2.4, 1 + (i % 5) * 1.3
 		local k = 0.8 + i % 3 * 0.5
-		local b = p:Peca("bloco", V3(k, 0.3, k), p:CF(math.sin(a) * r, 0.2, math.cos(a) * r) * ANG(0, i, 0), if i % 2 == 0 then "#FFFFFF" else p.Cor2, { Mat = NEON })
-		p:Anima(b, 0.32, { Size = V3(0.2, 2.2 + i * 0.32, 0.2), CFrame = b.CFrame * CF(0, 1.4 + i * 0.16, 0), Transparency = 1 })
+		local b = p:Peca("gota", V3(k, 0.3, k), p:CF(math.sin(a) * r, 0.2, math.cos(a) * r) * ANG(0, i, 0), if i % 2 == 0 then "#FFFFFF" else p.Cor2, { Mat = NEON })
+		p:Anima(b, 0.32, { Size = V3(0.5, 2.2 + i * 0.32, 0.5), CFrame = b.CFrame * CF(0, 1.4 + i * 0.16, 0), Transparency = 1 })
 		p:Sumir(b, 0.34)
 		p:Nota(i - 12, 0.4)
 		p:Esperar(0.05)
@@ -30,27 +30,29 @@ return function(p)
 	-- erupção: três colunas de oito lados sobem prontas de dentro d'água
 	local ALTO, BAIXO, H = 17, 5, 22
 	local coluna, por = p:Grupo(p:CF(0, -1, 0))
-	p.Oito(por, 11, H, CF(0, -H / 2, 0), p.Cor, { Mat = NEON, Transp = 0.72 })
-	p.Oito(por, 8, H, CF(0, -H / 2, 0), p.Cor2, { Mat = NEON, Transp = 0.45 })
-	p.Oito(por, 4.6, H, CF(0, -H / 2, 0), "#FFFFFF", { Mat = NEON, Transp = 0.05 })
-	p.Oito(por, 12.6, 0.7, CF(0, -0.35, 0), "#FFFFFF", { Transp = 0.1 })
-	p.Oito(por, 10, 1.1, CF(0, -0.2, 0), "#DDF6FF")
+	if not p:Vestir(coluna, "jato", { Sombra = false }) then
+		p.Oito(por, 11, H, CF(0, -H / 2, 0), p.Cor, { Mat = NEON, Transp = 0.72 })
+		p.Oito(por, 8, H, CF(0, -H / 2, 0), p.Cor2, { Mat = NEON, Transp = 0.45 })
+		p.Oito(por, 4.6, H, CF(0, -H / 2, 0), "#FFFFFF", { Mat = NEON, Transp = 0.05 })
+		p.Oito(por, 12.6, 0.7, CF(0, -0.35, 0), "#FFFFFF", { Transp = 0.1 })
+		p.Oito(por, 10, 1.1, CF(0, -0.2, 0), "#DDF6FF")
+	end
 	local altura = Instance.new("NumberValue")
 	altura.Value = -1
 	altura.Parent = p.Pasta
 	local espuma, fios = {}, {}
 	for i = 1, 14 do
-		espuma[i] = p:Peca("bloco", V3(2, 2, 2), p:CF(0, -5, 0), if i % 3 == 0 then "#BFE9FF" else "#FFFFFF")
+		espuma[i] = p:Peca("tufo", V3(2, 2, 2), p:CF(0, -5, 0), if i % 3 == 0 then "#BFE9FF" else "#FFFFFF")
 	end
 	for i = 1, 12 do
-		fios[i] = p:Peca("bloco", V3(0.35, 4, 0.35), p:CF(0, -9, 0), if i % 2 == 0 then "#FFFFFF" else p.Cor2, { Mat = NEON })
+		fios[i] = p:Peca("gota", V3(0.55, 4, 0.55), p:CF(0, -9, 0), if i % 2 == 0 then "#FFFFFF" else p.Cor2, { Mat = NEON })
 	end
 	p:Sempre(function(_, t)
 		local h = altura.Value
 		coluna.CFrame = p:CF(0, h, 0) * ANG(0, t * 1.2, 0)
 		for i, e in espuma do
 			local a = i / #espuma * math.pi * 2 + (if i % 2 == 0 then t * 0.8 else -t)
-			local s = 1.6 + math.sin(t * 9 + i * 1.7) * 0.6
+			local s = 2.2 + math.sin(t * 9 + i * 1.7) * 0.7
 			local r, y = 6.4, 0.3
 			if i % 2 == 0 then
 				r, y = 5.2, h - 0.5
@@ -96,7 +98,7 @@ return function(p)
 	p:Som("agua")
 	p:Esperar(0.5)
 	p.Vigor = 1.5
-	local fitas = p:Fitas(V3(0, BAIXO + p.TamBicho * 0.7, 0), 3, p.TamBicho * 1.25, p.TamBicho * 1.9, { p.Cor2, "#FFFFFF", p.Cor }, { Larg = 0.42 })
+	local fitas = p:Fitas(V3(0, BAIXO + p.TamBicho * 0.7, -p.TamBicho * 1.7), 3, p.TamBicho * 1.25, p.TamBicho * 1.9, { p.Cor2, "#FFFFFF", p.Cor }, { Larg = 0.42, Malha = "fitas" })
 	p:Escalar(fitas, 0.05, 1, 0.45)
 	p:Anel(V3(0, 0.3, 0), 7, 20, 0.7, p.Cor2, { Larg = 1 })
 	p:Subindo(12, 12, 16, { p.Cor2, "#FFFFFF" }, { Tam = 0.35, Tempo = 1.6 })

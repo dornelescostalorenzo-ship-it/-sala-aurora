@@ -51,7 +51,7 @@ return function(p)
 		local a, e = i * 2.4, (i * 0.618 % 1) * 2 - 1
 		local r = 24 + i % 6 * 3
 		local pos = V3(math.sin(a) * r, 8 + e * 16, math.cos(a) * r * 0.6 - 4)
-		local c = p:Peca(if i % 2 == 0 then "bloco" else "bola", V3(1.6, 1.6, 1.6) * (0.6 + i % 4 * 0.3), CF(p.S + pos) * ANG(i, i, 0), iris(i * 0.07), { Mat = NEON })
+		local c = p:Peca(({ "caco", "gota", "caco2" })[i % 3 + 1], V3(1.6, 1.6, 1.6) * (0.6 + i % 4 * 0.3), CF(p.S + pos) * ANG(i, i, 0), iris(i * 0.07), { Mat = NEON })
 		p:Anima(c, 0.55 + i % 7 * 0.08, { CFrame = p:CF(0, 8, 0) * ANG(9, i, 7), Size = V3(0.1, 0.1, 3) }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
 		p:Sumir(c, 1.1)
 	end
@@ -115,23 +115,24 @@ return function(p)
 		local k = sorte:NextNumber(0.5, 1.7)
 		local cor = if i % 5 == 0 then "#A8E8FF" elseif i % 7 == 0 then "#FFC8F0" else "#FFFFFF"
 		if i % 12 == 0 then -- de vez em quando, uma estrela em cruz
-			p:Peca("bloco", V3(k * 5, 0.4, 0.4), CF(p.S + O + pos), cor, { Mat = NEON })
-			p:Peca("bloco", V3(0.4, k * 5, 0.4), CF(p.S + O + pos), cor, { Mat = NEON })
+			p:Peca("estrela", V3(k * 7, k * 7, 0.6), CF(p.S + O + pos), cor, { Mat = NEON })
 		end
-		p:Peca("bloco", V3(k, k, k), CF(p.S + O + pos) * ANG(0, 0, rad(45)), cor, { Mat = NEON })
+		p:Peca("caco", V3(k, k, k), CF(p.S + O + pos) * ANG(0, 0, rad(45)), cor, { Mat = NEON })
 	end
 	local galaxia, por = p:Grupo(CF(p.S + O + V3(0, 1, -36)) * ANG(rad(52), 0, rad(16)))
-	p.Oito(por, 6.5, 3.4, CF(), "#FFFFFF", { Mat = NEON })
-	p.Oito(por, 10, 2.4, CF() * ANG(0, 0.4, 0), "#FFE9FA", { Mat = NEON, Transp = 0.25 })
-	p.Oito(por, 14, 1.4, CF(), "#FF9BE8", { Mat = NEON, Transp = 0.6 })
-	for braco = 0, 2 do
-		for k = 1, (if p.Leve then 20 else 32) do
-			local passo = if p.Leve then 1.6 else 1
-			local r = 5 + k * passo * 0.98
-			local a = rad(braco * 120 + k * passo * 10.5)
-			local desvio = math.sin(k * 5.1 + braco) * (0.7 + k * 0.05)
-			local tam = 2.7 - k * passo * 0.045 + (k * 3 % 4) * 0.25
-			por("bloco", V3(tam * 1.5, tam * 0.5, tam), CF(math.sin(a) * (r + desvio), math.sin(k * 3.3) * 0.8, math.cos(a) * (r + desvio)) * ANG(0, a + 0.3, 0), iris(0.86 - k * passo / 32 * 0.36, 0.35 + k * passo / 32 * 0.4), { Mat = NEON, Transp = 0.04 + (k % 3) * 0.14 })
+	if not p:Vestir(galaxia, "galaxia", { Sombra = false }) then
+		p.Oito(por, 6.5, 3.4, CF(), "#FFFFFF", { Mat = NEON })
+		p.Oito(por, 10, 2.4, CF() * ANG(0, 0.4, 0), "#FFE9FA", { Mat = NEON, Transp = 0.25 })
+		p.Oito(por, 14, 1.4, CF(), "#FF9BE8", { Mat = NEON, Transp = 0.6 })
+		for braco = 0, 2 do
+			for k = 1, (if p.Leve then 20 else 32) do
+				local passo = if p.Leve then 1.6 else 1
+				local r = 5 + k * passo * 0.98
+				local a = rad(braco * 120 + k * passo * 10.5)
+				local desvio = math.sin(k * 5.1 + braco) * (0.7 + k * 0.05)
+				local tam = 2.7 - k * passo * 0.045 + (k * 3 % 4) * 0.25
+				por("bloco", V3(tam * 1.5, tam * 0.5, tam), CF(math.sin(a) * (r + desvio), math.sin(k * 3.3) * 0.8, math.cos(a) * (r + desvio)) * ANG(0, a + 0.3, 0), iris(0.86 - k * passo / 32 * 0.36, 0.35 + k * passo / 32 * 0.4), { Mat = NEON, Transp = 0.04 + (k % 3) * 0.14 })
+			end
 		end
 	end
 	p:Escalar(galaxia, 0.02, 1, 1.5, Enum.EasingStyle.Quint)
@@ -188,8 +189,8 @@ return function(p)
 	end
 	local tracos = {}
 	for i, q in pontos do
-		local e = p:Peca("bloco", V3(0.1, 0.1, 0.1), CF(q) * ANG(rad(45), 0, rad(45)), "#FFFFFF", { Mat = NEON })
-		p:Anima(e, 0.3, { Size = V3(1, 1, 1) * (if i % 4 == 1 then 0.8 else 0.5) }, Enum.EasingStyle.Back, nil, i * 0.03)
+		local e = p:Peca("estrela", V3(0.1, 0.1, 0.1), CF(q), "#FFFFFF", { Mat = NEON })
+		p:Anima(e, 0.3, { Size = V3(1, 1, 0.3) * (if i % 4 == 1 then 2.6 else 1.6) }, Enum.EasingStyle.Back, nil, i * 0.03)
 		table.insert(tracos, e)
 	end
 	p:Esperar(0.35)
@@ -221,16 +222,18 @@ return function(p)
 	p.Vigor = 1.8
 	p:Rodopio(1, 1.2)
 	p:Explodir(O, 4, { p.Cor, p.Cor2, "#FFFFFF" }, { Mat = NEON, N = if p.Leve then 12 else 22 })
-	local fitas = p:Fitas(O, 3, 10.4, 8, { iris(0), iris(0.33), iris(0.66) }, { Larg = 0.22, Passos = 12, Voltas = 0.4, Vel = 1.3 })
+	local fitas = p:Fitas(O, 3, 10.4, 2.8, { iris(0), iris(0.33), iris(0.66) }, { Larg = 0.22, Passos = 12, Voltas = 0.4, Vel = 1.3, Malha = "fitasiris", RaioMalha = 10.4 })
 	p:Escalar(fitas, 0.05, 1, 0.8)
 	local coroa, c = p:Grupo(CF(p.S + O))
-	for i = 0, 35 do
-		c("bloco", V3(1.75, 0.35, 0.35), ANG(0, rad(i * 10), 0) * CF(0, 0, -10.6), iris(i / 36), { Mat = NEON })
+	if not p:Vestir(coroa, "iris", { Sombra = false }) then
+		for i = 0, 35 do
+			c("bloco", V3(1.75, 0.35, 0.35), ANG(0, rad(i * 10), 0) * CF(0, 0, -10.6), iris(i / 36), { Mat = NEON })
+		end
 	end
 	local volta = 0
 	p:Sempre(function(dt, t)
 		volta += dt
-		coroa.CFrame = CF(p.S + O) * ANG(math.sin(t * 0.8) * 0.35 + 0.25, volta * 0.9, math.cos(t * 0.7) * 0.3)
+		coroa.CFrame = CF(p.S + O) * ANG(math.sin(t * 0.8) * 0.18 + 0.34, volta * 0.9, math.cos(t * 0.7) * 0.2) -- a frente do anel passa sempre por baixo do animal
 	end)
 	p:Escalar(coroa, 0.05, 1, 0.9)
 	p:Cam(O + V3(-7, 3, 27), O, 1.2, 60)

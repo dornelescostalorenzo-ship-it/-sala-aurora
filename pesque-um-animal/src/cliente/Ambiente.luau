@@ -25,7 +25,7 @@ local PADRAO = {
 	Hora = 14.2, Ambiente = rgb(140, 140, 153), Externo = rgb(158, 163, 178), Brilho = 2.4,
 	Ar = rgb(199, 224, 245), ArFundo = rgb(140, 184, 230), Densidade = 0.26, Nevoa = 1.1,
 	Tinta = rgb(255, 255, 255), Saturacao = 0.14, Contraste = 0.05,
-	Nuvens = 0.42, NuvemCor = rgb(255, 255, 255),
+	Nuvens = 0.42, NuvemCor = rgb(255, 255, 255), Frente = 0.3,
 }
 local DE_AREA = {
 	praia = {},
@@ -45,6 +45,36 @@ local DE_CLIMA = {
 	estrelas = { Hora = 23.4, Ambiente = rgb(120, 116, 168), Externo = rgb(116, 112, 168), Brilho = 1.3, Ar = rgb(96, 88, 170), ArFundo = rgb(60, 50, 130), Densidade = 0.24, Nevoa = 0.8, Agua = rgb(44, 60, 150), Nuvens = 0.15 },
 	lua = { Hora = 23.9, Ambiente = rgb(140, 84, 92), Externo = rgb(140, 80, 88), Brilho = 1.4, Ar = rgb(150, 50, 56), ArFundo = rgb(90, 16, 28), Densidade = 0.32, Nevoa = 1.8, Agua = rgb(140, 26, 40), Tinta = rgb(255, 214, 210), Nuvens = 0.3, NuvemCor = rgb(140, 40, 50) },
 }
+
+--[[
+	O jogo olha quase sempre para o mar (-Z): com o sol um pouco atrás da câmera (+Z) tudo aparece iluminado de frente.
+	A latitude que faz isso é achada perguntando ao próprio motor, sem depender de conta de astronomia.
+	frente: quanto da luz vem de trás da câmera, de 0 a 1.
+]]
+local latitudes: { [string]: number } = {}
+local function latitude(hora: number, frente: number): number
+	local chave = `{hora};{frente}`
+	if latitudes[chave] then
+		return latitudes[chave]
+	end
+	local horaAntes, antes = Lighting.ClockTime, Lighting.GeographicLatitude
+	local melhor, erro = antes, math.huge
+	Lighting.ClockTime = hora
+	for lat = -80, 80, 8 do
+		Lighting.GeographicLatitude = lat
+		local d = Lighting:GetSunDirection()
+		if d.Y < 0 then
+			d = Lighting:GetMoonDirection()
+		end
+		local e = math.abs(d.Z - frente) + (if d.Y < 0.3 then 0.3 - d.Y else 0)
+		if e < erro then
+			melhor, erro = lat, e
+		end
+	end
+	Lighting.ClockTime, Lighting.GeographicLatitude = horaAntes, antes
+	latitudes[chave] = melhor
+	return melhor
+end
 
 local camadas: { [string]: any } = {}
 local ORDEM = { "clima", "area", "cena" }
@@ -70,7 +100,8 @@ local function aplicar(t: number)
 			table.insert(tweens, tw)
 		end
 	end
-	vai(Lighting, { ClockTime = f.Hora, Ambient = f.Ambiente, OutdoorAmbient = f.Externo, Brightness = f.Brilho })
+	local frente = if camadas.cena then math.max(f.Frente, 0.6) else f.Frente
+	vai(Lighting, { ClockTime = f.Hora, GeographicLatitude = latitude(f.Hora, frente), Ambient = f.Ambiente, OutdoorAmbient = f.Externo, Brightness = f.Brilho })
 	vai(atm, { Color = f.Ar, Decay = f.ArFundo, Density = f.Densidade, Haze = f.Nevoa })
 	vai(cores, { TintColor = f.Tinta, Saturation = f.Saturacao, Contrast = f.Contraste })
 	Ondas.Tingir(f.Agua, 0.62, t) -- sem "Agua" na camada, o mar volta às cores de cada área

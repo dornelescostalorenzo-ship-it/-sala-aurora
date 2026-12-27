@@ -7,6 +7,7 @@ local C = ReplicatedStorage:WaitForChild("Compartilhado")
 local Animais = require(C.Animais)
 local ConstrutorAnimal = require(C.ConstrutorAnimal)
 local Raridades = require(C.Raridades)
+local Adereco = require(script.Parent.Adereco)
 local Camera = require(script.Parent.Camera)
 local Cartao = require(script.Parent.Cartao)
 local Escada = require(script.Parent.Escada)
@@ -53,6 +54,10 @@ function Revelar.Tocar(r, auto: number?)
 	local completa = modo == 2 or (modo == 1 and rar.Ordem >= 5)
 	if auto and rar.Ordem < 5 then
 		completa = false
+	end
+
+	if completa then
+		Adereco.Aquecer(rar.Id, 1)
 	end
 
 	-- a tela inteira vira botão: o toque acelera, pula ou fecha (espaço e botão A também)

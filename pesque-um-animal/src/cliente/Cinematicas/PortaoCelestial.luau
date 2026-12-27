@@ -46,43 +46,47 @@ return function(p)
 	-- portão
 	local Z = -36
 	local arco, ar = p:Grupo(p:CF(0, Y, Z))
-	for _, l in { -1, 1 } do
-		p.Oito(ar, 4, 25, CF(l * 11.4, 13, 0), MARMORE)
-		for i = 0, 3 do
-			ar("bloco", V3(4.4, 23.4, 0.7), CF(l * 11.4, 13, 0) * ANG(0, rad(i * 45 + 22.5), 0), MARMORE2)
+	if not p:Vestir(arco, "arco") then
+		for _, l in { -1, 1 } do
+			p.Oito(ar, 4, 25, CF(l * 11.4, 13, 0), MARMORE)
+			for i = 0, 3 do
+				ar("bloco", V3(4.4, 23.4, 0.7), CF(l * 11.4, 13, 0) * ANG(0, rad(i * 45 + 22.5), 0), MARMORE2)
+			end
+			for _, d in { { 6.4, 1.6, 0.8 }, { 5.4, 1.2, 2.1 }, { 5.4, 1.1, 24.6 }, { 6.6, 1.5, 25.9 } } do
+				ar("bloco", V3(d[1], d[2], d[1]), CF(l * 11.4, d[3], 0), if d[1] > 6 then OURO else OURO2)
+			end
+			-- gema no topo da coluna
+			p.Cristal(ar, CF(l * 11.4, 30, 0), 1.3, p.Cor, p.Cor2)
 		end
-		for _, d in { { 6.4, 1.6, 0.8 }, { 5.4, 1.2, 2.1 }, { 5.4, 1.1, 24.6 }, { 6.6, 1.5, 25.9 } } do
-			ar("bloco", V3(d[1], d[2], d[1]), CF(l * 11.4, d[3], 0), if d[1] > 6 then OURO else OURO2)
+		for i = 0, 10 do
+			local a = rad(180 * i / 10)
+			ar("bloco", V3(4, 2.2, 3), CF(math.cos(a) * 11.4, 26 + math.sin(a) * 8.6, 0) * ANG(0, 0, a + rad(90)), if i % 2 == 0 then OURO else MARMORE)
 		end
-		-- gema no topo da coluna
-		p.Cristal(ar, CF(l * 11.4, 30, 0), 1.3, p.Cor, p.Cor2)
+		ar("bloco", V3(4.4, 4.4, 3.6), CF(0, 35, 0) * ANG(0, 0, rad(45)), OURO2)
+		ar("bloco", V3(2.2, 2.2, 4.2), CF(0, 35, 0) * ANG(0, 0, rad(45)), p.Cor2, { Mat = NEON })
 	end
-	for i = 0, 10 do
-		local a = rad(180 * i / 10)
-		ar("bloco", V3(4, 2.2, 3), CF(math.cos(a) * 11.4, 26 + math.sin(a) * 8.6, 0) * ANG(0, 0, a + rad(90)), if i % 2 == 0 then OURO else MARMORE)
-	end
-	ar("bloco", V3(4.4, 4.4, 3.6), CF(0, 35, 0) * ANG(0, 0, rad(45)), OURO2)
-	ar("bloco", V3(2.2, 2.2, 4.2), CF(0, 35, 0) * ANG(0, 0, rad(45)), p.Cor2, { Mat = NEON })
 	local luz = p:Peca("bloco", V3(19.4, 33, 0.4), p:CF(0, Y + 14.6, Z - 1.5), "#FFFBE8", { Mat = NEON, Transp = 0.15 })
 	local folhas = {}
 	for _, l in { -1, 1 } do
 		local folha, por = p:Grupo(p:CF(l * 9.6, Y + 1, Z))
-		for i = 0, 4 do
-			local alto = 21 + i * 1.5
-			por("bloco", V3(0.72, alto, 0.72), CF(-l * (0.6 + i * 2.05), alto / 2 + 0.4, 0) * ANG(0, rad(45), 0), OURO)
-			por("bloco", V3(1.1, 1.8, 1.1), CF(-l * (0.6 + i * 2.05), alto + 0.9, 0) * ANG(0, rad(45), 0), OURO2)
+		if not p:Vestir(folha, if l < 0 then "folha1" else "folha2") then
+			for i = 0, 4 do
+				local alto = 21 + i * 1.5
+				por("bloco", V3(0.72, alto, 0.72), CF(-l * (0.6 + i * 2.05), alto / 2 + 0.4, 0) * ANG(0, rad(45), 0), OURO)
+				por("bloco", V3(1.1, 1.8, 1.1), CF(-l * (0.6 + i * 2.05), alto + 0.9, 0) * ANG(0, rad(45), 0), OURO2)
+			end
+			for _, y in { 2, 11.5, 20.4 } do
+				por("bloco", V3(9.4, 0.9, 0.9), CF(-l * 4.7, y, 0), OURO2)
+			end
+			por("bloco", V3(3.4, 3.4, 1.1), CF(-l * 4.7, 11.5, 0) * ANG(0, 0, rad(45)), MARMORE)
+			por("bloco", V3(1.8, 1.8, 1.5), CF(-l * 4.7, 11.5, 0) * ANG(0, 0, rad(45)), p.Cor2, { Mat = NEON })
 		end
-		for _, y in { 2, 11.5, 20.4 } do
-			por("bloco", V3(9.4, 0.9, 0.9), CF(-l * 4.7, y, 0), OURO2)
-		end
-		por("bloco", V3(3.4, 3.4, 1.1), CF(-l * 4.7, 11.5, 0) * ANG(0, 0, rad(45)), MARMORE)
-		por("bloco", V3(1.8, 1.8, 1.5), CF(-l * 4.7, 11.5, 0) * ANG(0, 0, rad(45)), p.Cor2, { Mat = NEON })
 		table.insert(folhas, { R = folha, L = l })
 	end
 	-- escada de luz
 	local degraus = {}
 	for i = 0, 9 do
-		table.insert(degraus, p:Peca("bloco", V3(10 + i * 0.5, 0.6, 2.7), p:CF(0, Y + 8 - i * 0.7, Z + 4 + i * 2.9), if i % 2 == 0 then "#FFF3C4" else "#D2F7FF", { Mat = NEON, Transp = 1 }))
+		table.insert(degraus, p:Peca("degrau", V3(10 + i * 0.5, 0.6, 2.7), p:CF(0, Y + 8 - i * 0.7, Z + 4 + i * 2.9), if i % 2 == 0 then "#FFF3C4" else "#D2F7FF", { Mat = NEON, Transp = 1 }))
 	end
 	p:Cam(V3(0, Y + 9, 40), V3(0, Y + 15, -30), 0, 62)
 	p:Anima(branco, 1, { BackgroundTransparency = 1 })
@@ -118,27 +122,31 @@ return function(p)
 	p:Por(V3(0, Y + 10 + p.Chao, Z + 2))
 	p.Vigor = 1.1
 	local halo, h = p:Grupo(CF(p.Pos.Value.Position))
-	for i = 0, 23 do
-		h("bloco", V3(1.4, 0.6, 0.6), ANG(0, 0, rad(i * 15)) * CF(0, 9.4, 0), if i % 6 == 0 then "#FFFFFF" else "#FFD84A", { Mat = NEON })
-		if i % 3 == 0 then
-			h("bloco", V3(0.8, 2.4, 0.5), ANG(0, 0, rad(i * 15)) * CF(0, 11.3, 0), OURO2, { Mat = NEON })
-			h("bloco", V3(0.4, 3.4, 0.4), ANG(0, 0, rad(i * 15)) * CF(0, 11.9, 0), "#FFFFFF", { Mat = NEON })
+	if not p:Vestir(halo, "aureola", { Sombra = false }) then
+		for i = 0, 23 do
+			h("bloco", V3(1.4, 0.6, 0.6), ANG(0, 0, rad(i * 15)) * CF(0, 9.4, 0), if i % 6 == 0 then "#FFFFFF" else "#FFD84A", { Mat = NEON })
+			if i % 3 == 0 then
+				h("bloco", V3(0.8, 2.4, 0.5), ANG(0, 0, rad(i * 15)) * CF(0, 11.3, 0), OURO2, { Mat = NEON })
+				h("bloco", V3(0.4, 3.4, 0.4), ANG(0, 0, rad(i * 15)) * CF(0, 11.9, 0), "#FFFFFF", { Mat = NEON })
+			end
 		end
 	end
 	local asas, w = p:Grupo(CF(p.Pos.Value.Position))
-	for _, l in { -1, 1 } do
-		for i = 0, 7 do -- penas longas: três blocos cada, que afinam na ponta
-			local comp = 13.5 - math.abs(i - 2) * 1.3
-			local g = ANG(0, 0, l * rad(-26 - i * 15)) * CF(0, 3 + comp / 2, -i * 0.12)
-			w("bloco", V3(2.1, comp * 0.8, 0.5), g * CF(0, -comp * 0.08, 0), if i % 2 == 0 then "#FFFFFF" else "#E3F7FF")
-			w("bloco", V3(1.3, comp * 0.94, 0.56), g, if i % 2 == 0 then "#F2FCFF" else "#FFFFFF")
-			w("bloco", V3(0.6, comp, 0.62), g * CF(0, 0.2, 0), p.Cor2, { Mat = NEON })
-		end
-		for i = 0, 5 do -- penas curtas por cima
-			local comp = 5.6 - i * 0.3
-			local g = ANG(0, 0, l * rad(-32 - i * 19)) * CF(0, 2.6 + comp / 2, 0.5)
-			w("bloco", V3(1.5, comp * 0.84, 0.5), g * CF(0, -0.3, 0), if i % 2 == 0 then "#CFF1FF" else "#FFFFFF")
-			w("bloco", V3(0.8, comp, 0.56), g, if i % 2 == 0 then "#EAFAFF" else "#DDF3FF")
+	if not p:Vestir(asas, "asas", { Sombra = false }) then
+		for _, l in { -1, 1 } do
+			for i = 0, 7 do -- penas longas: três blocos cada, que afinam na ponta
+				local comp = 13.5 - math.abs(i - 2) * 1.3
+				local g = ANG(0, 0, l * rad(-26 - i * 15)) * CF(0, 3 + comp / 2, -i * 0.12)
+				w("bloco", V3(2.1, comp * 0.8, 0.5), g * CF(0, -comp * 0.08, 0), if i % 2 == 0 then "#FFFFFF" else "#E3F7FF")
+				w("bloco", V3(1.3, comp * 0.94, 0.56), g, if i % 2 == 0 then "#F2FCFF" else "#FFFFFF")
+				w("bloco", V3(0.6, comp, 0.62), g * CF(0, 0.2, 0), p.Cor2, { Mat = NEON })
+			end
+			for i = 0, 5 do -- penas curtas por cima
+				local comp = 5.6 - i * 0.3
+				local g = ANG(0, 0, l * rad(-32 - i * 19)) * CF(0, 2.6 + comp / 2, 0.5)
+				w("bloco", V3(1.5, comp * 0.84, 0.5), g * CF(0, -0.3, 0), if i % 2 == 0 then "#CFF1FF" else "#FFFFFF")
+				w("bloco", V3(0.8, comp, 0.56), g, if i % 2 == 0 then "#EAFAFF" else "#DDF3FF")
+			end
 		end
 	end
 	p:Escalar(asas, 0.05, 1, 1.4)
@@ -160,8 +168,8 @@ return function(p)
 		pena += dt * (if p.Leve then 4 else 7)
 		while pena > 1 do
 			pena -= 1
-			local x, z = math.random(-22, 22), math.random(-14, 12)
-			local f = p:Peca("bloco", V3(0.7, 0.12, 2.1), p:CF(x, Y + 26, z) * ANG(0, x, 0.4), if x % 2 == 0 then "#FFFFFF" else "#D6F6FF")
+			local x, z = math.random(-22, 22), math.random(-16, 2)
+			local f = p:Peca("pena", V3(0.9, 0.2, 2.6), p:CF(x, Y + 26, z) * ANG(0, x, 0.4), if x % 2 == 0 then "#FFFFFF" else "#D6F6FF")
 			p:Anima(f, 4, { CFrame = p:CF(x + math.random(-6, 6), Y - 2, z) * ANG(1, x + 5, -0.6) }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 			p:Sumir(f, 4)
 		end

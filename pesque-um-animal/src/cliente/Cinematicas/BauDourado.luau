@@ -32,41 +32,45 @@ return function(p)
 
 	-- o baú
 	local bau, por = p:Grupo(p:CF(0, -17, 0))
-	for i = 0, 3 do
-		por("bloco", V3(W - 0.5, H / 4 - 0.14, D - 0.5), CF(0, H / 8 + i * H / 4, 0), if i % 2 == 0 then MADEIRA else MADEIRA2)
-	end
-	por("bloco", V3(W - 0.8, H - 0.4, D - 0.8), CF(0, H / 2, 0), "#5A2C10")
-	for _, x in { -1, 1 } do
-		for _, z in { -1, 1 } do
-			por("bloco", V3(2, H + 0.3, 2), CF(x * (W / 2 - 0.7), H / 2, z * (D / 2 - 0.7)), OURO)
-			por("bloco", V3(2.6, 1.6, 2.6), CF(x * (W / 2 - 0.7), 0.7, z * (D / 2 - 0.7)), SOMBRA)
+	if not p:Vestir(bau, "bau") then
+		for i = 0, 3 do
+			por("bloco", V3(W - 0.5, H / 4 - 0.14, D - 0.5), CF(0, H / 8 + i * H / 4, 0), if i % 2 == 0 then MADEIRA else MADEIRA2)
 		end
-	end
-	por("bloco", V3(W + 0.5, 0.9, 1.1), CF(0, H, D / 2 - 0.2), OURO)
-	por("bloco", V3(W + 0.5, 0.9, 1.1), CF(0, H, -D / 2 + 0.2), OURO)
-	por("bloco", V3(1.1, 0.9, D), CF(W / 2 - 0.2, H, 0), OURO)
-	por("bloco", V3(1.1, 0.9, D), CF(-W / 2 + 0.2, H, 0), OURO)
-	-- monte de moedas
-	por("bloco", V3(W - 2, 1.2, D - 2), CF(0, H - 0.1, 0), SOMBRA)
-	por("bloco", V3(W - 4.5, 1.2, D - 3.4), CF(0, H + 0.6, 0) * ANG(0, 0.1, 0), OURO)
-	for i = 1, 16 do
-		local a = i * 2.4
-		local r = 1.4 + (i * 5 % 7) * 0.72
-		local x, z = math.sin(a) * r * 1.25, math.cos(a) * r * 0.75
-		por("cil", V3(2, 0.4, 2), CF(x, H + 1.5 - r * 0.16, z) * ANG(math.sin(i * 3) * 0.6, i, math.cos(i * 5) * 0.6), if i % 3 == 0 then OURO2 elseif i % 3 == 1 then OURO else "#FFD449")
+		por("bloco", V3(W - 0.8, H - 0.4, D - 0.8), CF(0, H / 2, 0), "#5A2C10")
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				por("bloco", V3(2, H + 0.3, 2), CF(x * (W / 2 - 0.7), H / 2, z * (D / 2 - 0.7)), OURO)
+				por("bloco", V3(2.6, 1.6, 2.6), CF(x * (W / 2 - 0.7), 0.7, z * (D / 2 - 0.7)), SOMBRA)
+			end
+		end
+		por("bloco", V3(W + 0.5, 0.9, 1.1), CF(0, H, D / 2 - 0.2), OURO)
+		por("bloco", V3(W + 0.5, 0.9, 1.1), CF(0, H, -D / 2 + 0.2), OURO)
+		por("bloco", V3(1.1, 0.9, D), CF(W / 2 - 0.2, H, 0), OURO)
+		por("bloco", V3(1.1, 0.9, D), CF(-W / 2 + 0.2, H, 0), OURO)
+		-- monte de moedas
+		por("bloco", V3(W - 2, 1.2, D - 2), CF(0, H - 0.1, 0), SOMBRA)
+		por("bloco", V3(W - 4.5, 1.2, D - 3.4), CF(0, H + 0.6, 0) * ANG(0, 0.1, 0), OURO)
+		for i = 1, 16 do
+			local a = i * 2.4
+			local r = 1.4 + (i * 5 % 7) * 0.72
+			local x, z = math.sin(a) * r * 1.25, math.cos(a) * r * 0.75
+			por("cil", V3(2, 0.4, 2), CF(x, H + 1.5 - r * 0.16, z) * ANG(math.sin(i * 3) * 0.6, i, math.cos(i * 5) * 0.6), if i % 3 == 0 then OURO2 elseif i % 3 == 1 then OURO else "#FFD449")
+		end
 	end
 	-- tampa abaulada, presa na dobradiça de trás
 	local tampa, tp = p:Grupo(bau.CFrame)
-	for i, d in { { 1.7, 1, 0 }, { 1.4, 0.84, 1.45 }, { 1.1, 0.54, 2.5 } } do
-		tp("bloco", V3(W - 0.4, d[1], (D - 0.3) * d[2]), CF(0, 0.45 + d[1] / 2 + d[3], D / 2), if i % 2 == 0 then MADEIRA2 else MADEIRA)
-		for _, x in { -1, 0, 1 } do
-			tp("bloco", V3(1.9, d[1] + 0.24, (D + 0.1) * d[2] + 0.16), CF(x * (W / 2 - 0.9), 0.45 + d[1] / 2 + d[3], D / 2), if x == 0 then OURO2 else OURO)
+	if not p:Vestir(tampa, "tampa") then
+		for i, d in { { 1.7, 1, 0 }, { 1.4, 0.84, 1.45 }, { 1.1, 0.54, 2.5 } } do
+			tp("bloco", V3(W - 0.4, d[1], (D - 0.3) * d[2]), CF(0, 0.45 + d[1] / 2 + d[3], D / 2), if i % 2 == 0 then MADEIRA2 else MADEIRA)
+			for _, x in { -1, 0, 1 } do
+				tp("bloco", V3(1.9, d[1] + 0.24, (D + 0.1) * d[2] + 0.16), CF(x * (W / 2 - 0.9), 0.45 + d[1] / 2 + d[3], D / 2), if x == 0 then OURO2 else OURO)
+			end
 		end
+		tp("bloco", V3(W + 0.6, 0.9, D + 0.6), CF(0, 0.55, D / 2), OURO)
+		tp("bloco", V3(W - 1.6, 0.3, D - 1.6), CF(0, 0.04, D / 2), "#FFF0B0", { Mat = NEON })
+		tp("bloco", V3(3, 3, 0.9), CF(0, 0, D + 0.3), OURO2) -- fecho
+		tp("bloco", V3(0.8, 1.3, 1), CF(0, -0.1, D + 0.36), "#3A1E08")
 	end
-	tp("bloco", V3(W + 0.6, 0.9, D + 0.6), CF(0, 0.55, D / 2), OURO)
-	tp("bloco", V3(W - 1.6, 0.3, D - 1.6), CF(0, 0.04, D / 2), "#FFF0B0", { Mat = NEON })
-	tp("bloco", V3(3, 3, 0.9), CF(0, 0, D + 0.3), OURO2) -- fecho
-	tp("bloco", V3(0.8, 1.3, 1), CF(0, -0.1, D + 0.36), "#3A1E08")
 	local abre = Instance.new("NumberValue")
 	abre.Parent = p.Pasta
 	local sobe = Instance.new("NumberValue")
@@ -97,7 +101,7 @@ return function(p)
 		p:Anima(abre, 0.09, { Value = 6 + i * 4 })
 		p:Anima(abre, 0.13, { Value = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.1)
 		p:Anel(V3(0, 0.3, 0), 9, 15 + i * 2, 0.45, p.Cor2, { Larg = 0.8, N = 22 })
-		p:Pedacos(V3(0, H + 0.8, D / 2), 4 + i * 2, 7, 0.9, { OURO, OURO2 }, { Forma = "cil", Cai = 7, Tempo = 0.8 })
+		p:Pedacos(V3(0, H + 0.8, D / 2), 4 + i * 2, 7, 0.9, { OURO, OURO2 }, { Forma = "moeda", Cai = 7, Tempo = 0.8 })
 		p:Nota(i * 4 - 3, 0.9)
 		p:Esperar(0.16)
 		treme = 0
@@ -119,7 +123,7 @@ return function(p)
 			moeda += 1
 			local a, k = moeda * 2.4, forca * (0.7 + moeda % 5 * 0.12)
 			local x, z = math.sin(a) * k * 0.8, math.cos(a) * k * 0.62
-			local c = p:Peca("cil", V3(1.7, 0.36, 1.7), p:CF(0, H + 1, 0), if moeda % 3 == 0 then OURO2 else OURO, { Mat = if moeda % 2 == 0 then NEON else nil })
+			local c = p:Peca("moeda", V3(1.8, 0.4, 1.8), p:CF(0, H + 1, 0), if moeda % 3 == 0 then OURO2 else OURO, { Mat = if moeda % 3 == 0 then NEON else nil })
 			p:Anima(c, 0.5, { CFrame = p:CF(x * 0.55, H + 6 + k * 0.75, z * 0.55) * ANG(a * 5, a, 4) }, Enum.EasingStyle.Quad)
 			p:Anima(c, 0.7, { CFrame = p:CF(x, -0.6, z) * ANG(a * 11, a * 2, 11) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.5)
 			p:Sumir(c, 1.22)
@@ -151,7 +155,7 @@ return function(p)
 	p:Som("peso", { Vol = 1.2 })
 	treme = 1
 	p:Tremer(0.4, 0.25)
-	p:Pedacos(V3(0, H + 1.6, 0), if p.Leve then 8 else 14, 11, 1.2, { OURO, OURO2 }, { Forma = "cil", Cai = 7, Tempo = 1 })
+	p:Pedacos(V3(0, H + 1.6, 0), if p.Leve then 8 else 14, 11, 1.2, { OURO, OURO2 }, { Forma = "moeda", Cai = 7, Tempo = 1 })
 	p:Esperar(0.12)
 	treme = 0
 	-- moedas seguem caindo do céu
@@ -163,7 +167,7 @@ return function(p)
 			moeda += 1
 			local a, r = moeda * 2.4, 9 + moeda % 7 * 1.9
 			local x, z = math.sin(a) * r, -math.abs(math.cos(a)) * r * 0.8
-			local c = p:Peca("cil", V3(1.6, 0.34, 1.6), p:CF(x, 27, z), if moeda % 3 == 0 then OURO2 else OURO)
+			local c = p:Peca("moeda", V3(1.7, 0.38, 1.7), p:CF(x, 27, z), if moeda % 3 == 0 then OURO2 else OURO)
 			p:Anima(c, 1.3, { CFrame = p:CF(x, -0.6, z) * ANG(a * 6, a, 9) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 			p:Sumir(c, 1.32)
 		end

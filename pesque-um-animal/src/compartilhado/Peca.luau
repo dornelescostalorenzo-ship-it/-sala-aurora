@@ -1,9 +1,19 @@
 --!nonstrict
--- Atalho para criar peças decorativas (sem colisão). Usado pelos cenários e pelas cinemáticas.
+--[[
+	Atalho para criar peças decorativas (sem colisão). Usado pelos cenários e pelas cinemáticas.
+	Formas simples: bloco, cil (em pé), cilX (deitado), bola, elip, cunha.
+	Formas em malha: as da tabela RESERVA. No cliente, Peca.Buscar(forma) entrega o MeshPart pronto para clonar;
+	enquanto ele não existe, entra a forma simples indicada aqui.
+]]
 
 local V3, CF, ANG, rad = Vector3.new, CFrame.new, CFrame.Angles, math.rad
 
-local Peca = {}
+local Peca = { Buscar = nil :: ((string) -> MeshPart?)? }
+local RESERVA = {
+	gota = "bola", caco = "bloco", caco2 = "bloco", caco3 = "bloco", tufo = "bloco", moeda = "cil", chama = "bloco", pena = "bloco",
+	estrela = "bloco", degrau = "bloco", nota = "bloco", peixe = "bloco", coroa = "bloco", jorro = "bloco",
+}
+Peca.Reserva = RESERVA
 
 local function cor(c)
 	return if type(c) == "string" then Color3.fromHex(c) else c
@@ -13,7 +23,15 @@ end
 function Peca.Nova(forma: string, tam: Vector3, cf: CFrame, c, o): BasePart
 	o = o or {}
 	local p: any
-	if forma == "cunha" then
+	local molde = Peca.Buscar and Peca.Buscar(forma)
+	if molde then
+		p = molde:Clone()
+	else
+		forma = RESERVA[forma] or forma
+	end
+	if molde then
+		p.Reflectance = 0
+	elseif forma == "cunha" then
 		p = Instance.new("WedgePart")
 	else
 		p = Instance.new("Part")
@@ -40,8 +58,10 @@ function Peca.Nova(forma: string, tam: Vector3, cf: CFrame, c, o): BasePart
 	p.CanQuery = false
 	p.Massless = true
 	p.CastShadow = o.Sombra == true
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
+	if not molde then
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+	end
 	if forma == "elip" then
 		local m = Instance.new("SpecialMesh")
 		m.MeshType = Enum.MeshType.Sphere

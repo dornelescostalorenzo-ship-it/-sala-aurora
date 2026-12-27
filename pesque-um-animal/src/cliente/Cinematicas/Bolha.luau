@@ -4,22 +4,24 @@ local V3, CF, ANG, rad = Vector3.new, CFrame.new, CFrame.Angles, math.rad
 local LISO, NEON = Enum.Material.SmoothPlastic, Enum.Material.Neon
 
 return function(p)
-	-- folha de oito lados com nervuras; flor = lótus em blocos na beirada
+	-- vitória-régia com lótus na beirada (as de tamanho par têm o botão ainda fechado)
 	local function folha(x: number, z: number, d: number, giro: number, flor: boolean?)
 		local base = p:CF(x, 0.25, z) * ANG(0, rad(giro), 0)
 		local raiz, por = p:Grupo(base)
-		p.Oito(por, d, 0.5, CF(0, 0, 0), "#2F8F45")
-		p.Oito(por, d * 0.92, 0.6, CF(0, 0.02, 0), "#4FC25A")
-		for i = 0, 7 do
-			por("bloco", V3(d * 0.022, 0.64, d * 0.4), ANG(0, rad(i * 45 + 22), 0) * CF(0, 0.03, -d * 0.22), "#93EA8C")
-		end
-		if flor then
-			local c, k = CF(d * 0.3, 0.5, d * 0.2), math.max(d * 0.085, 0.55)
-			for i = 0, 5 do
-				por("bloco", V3(1.3, 0.4, 2.6) * k, c * ANG(0, rad(i * 60), 0) * ANG(rad(24), 0, 0) * CF(0, 0.1, -1.5 * k), "#FF7FBF")
-				por("bloco", V3(1, 0.4, 2) * k, c * ANG(0, rad(i * 60 + 30), 0) * ANG(rad(56), 0, 0) * CF(0, 0.1, -1.2 * k), "#FFC2E2")
+		if not p:Vestir(raiz, if d % 2 == 0 then "botao" else "vitoria", { Escala = d / 17 }) then
+			p.Oito(por, d, 0.5, CF(0, 0, 0), "#2F8F45")
+			p.Oito(por, d * 0.92, 0.6, CF(0, 0.02, 0), "#4FC25A")
+			for i = 0, 7 do
+				por("bloco", V3(d * 0.022, 0.64, d * 0.4), ANG(0, rad(i * 45 + 22), 0) * CF(0, 0.03, -d * 0.22), "#93EA8C")
 			end
-			por("bloco", V3(1.1, 0.9, 1.1) * k, c * CF(0, 0.7 * k, 0), "#FFD84A", { Mat = NEON })
+			if flor then
+				local c, k = CF(d * 0.3, 0.5, d * 0.2), math.max(d * 0.085, 0.55)
+				for i = 0, 5 do
+					por("bloco", V3(1.3, 0.4, 2.6) * k, c * ANG(0, rad(i * 60), 0) * ANG(rad(24), 0, 0) * CF(0, 0.1, -1.5 * k), "#FF7FBF")
+					por("bloco", V3(1, 0.4, 2) * k, c * ANG(0, rad(i * 60 + 30), 0) * ANG(rad(56), 0, 0) * CF(0, 0.1, -1.2 * k), "#FFC2E2")
+				end
+				por("bloco", V3(1.1, 0.9, 1.1) * k, c * CF(0, 0.7 * k, 0), "#FFD84A", { Mat = NEON })
+			end
 		end
 		return raiz, base
 	end

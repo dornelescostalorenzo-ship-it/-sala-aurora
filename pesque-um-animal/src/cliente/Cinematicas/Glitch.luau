@@ -152,15 +152,22 @@ return function(p)
 	-- rasgo no meio do ar: miolo preto, borda vermelha e um fantasma ciano deslocado
 	local barras = {}
 	local pontos = {}
+	local rasgo = p:Solto("rasgo", p:CF(0, 0, -9), { Sombra = false })
+	for _, c in rasgo or {} do
+		table.insert(barras, { P = c, W = c.Size.X })
+		c.Size = V3(0.06, c.Size.Y, c.Size.Z)
+	end
 	for i = 0, 9 do
 		pontos[i + 1] = V3((i % 2 * 2 - 1) * (1.4 + (i * 3 % 4) * 0.4), 21 - i * 2.4, -9)
 	end
-	for i = 1, #pontos - 1 do
-		local a, b = p.S + pontos[i], p.S + pontos[i + 1]
-		local cf = CFrame.lookAt((a + b) / 2, b, V3(0, 0, 1))
-		local comp, larg = (b - a).Magnitude, 10 - math.abs(i - 5) * 1.8
-		for _, d in { { larg, CIANO, 0.9, -1.1 }, { larg, VERMELHO, 0, 0 }, { larg * 0.8, Color3.new(1, 1, 1), 0.3, 0 }, { larg * 0.72, PRETO, 0.6, 0 }, { larg * 0.6, rgb(150, 0, 44), 0.9, 0 } } do
-			table.insert(barras, { P = p:Peca("bloco", V3(0.1, 0.4, comp * 1.14), cf * CF(d[4], if d[2] == CIANO then -d[3] else d[3], 0), d[2], { Mat = if d[2] == PRETO then nil else NEON }), W = d[1] })
+	if not rasgo then
+		for i = 1, #pontos - 1 do
+			local a, b = p.S + pontos[i], p.S + pontos[i + 1]
+			local cf = CFrame.lookAt((a + b) / 2, b, V3(0, 0, 1))
+			local comp, larg = (b - a).Magnitude, 10 - math.abs(i - 5) * 1.8
+			for _, d in { { larg, CIANO, 0.9, -1.1 }, { larg, VERMELHO, 0, 0 }, { larg * 0.8, Color3.new(1, 1, 1), 0.3, 0 }, { larg * 0.72, PRETO, 0.6, 0 }, { larg * 0.6, rgb(150, 0, 44), 0.9, 0 } } do
+				table.insert(barras, { P = p:Peca("bloco", V3(0.1, 0.4, comp * 1.14), cf * CF(d[4], if d[2] == CIANO then -d[3] else d[3], 0), d[2], { Mat = if d[2] == PRETO then nil else NEON }), W = d[1] })
+			end
 		end
 	end
 	p:Cam(V3(5, 6, 27), V3(0, 8, -4), 0, 64)
@@ -207,7 +214,7 @@ return function(p)
 	p:Clarao("#FFFFFF", 0.5, 0)
 	p:Som("explosao", { Tom = 1.4 })
 	p:Tremer(1.7, 0.7)
-	p:Explodir(V3(0, 7, -2), 4.5, { VERMELHO, "#FFFFFF", PRETO, CIANO }, { Mat = NEON, N = if p.Leve then 12 else 24 })
+	p:Explodir(V3(0, 7, -2), 4.5, { VERMELHO, "#FFFFFF", PRETO, CIANO }, { Mat = NEON, Forma = "pixel", N = if p.Leve then 12 else 24 })
 	for i = 1, (if p.Leve then 18 else 32) do
 		local x, y = (i * 0.381966) % 1, ((i * 0.7548) % 1)
 		local w = 60 + (i * 37 % 110)

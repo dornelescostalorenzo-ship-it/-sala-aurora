@@ -305,7 +305,7 @@ local function andar()
 	vezes += 1
 	if vezes % 12 == 1 then
 		table.sort(espera, function(a, b)
-			return a.D < b.D
+			return a.D * (if a.Sempre then 0.3 else 1) < b.D * (if b.Sempre then 0.3 else 1)
 		end)
 	end
 	local limite = os.clock() + TEMPO * Fabrica.Folga

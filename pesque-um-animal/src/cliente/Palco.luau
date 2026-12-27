@@ -16,6 +16,7 @@ local Formatar = require(C.Formatar)
 local ConstrutorAnimal = require(C.ConstrutorAnimal)
 local Peca = require(C.Peca)
 local Raridades = require(C.Raridades)
+local Adereco = require(script.Parent.Adereco)
 local Ambiente = require(script.Parent.Ambiente)
 local Animador = require(script.Parent.Animador)
 local Camera = require(script.Parent.Camera)
@@ -201,6 +202,14 @@ function Palco:Grupo(cf: CFrame): (BasePart, (string, Vector3, CFrame, any, any?
 		return Peca.Nova(forma, tam, rel, cor, o)
 	end
 end
+-- Põe uma malha pronta (ver Adereco) num grupo. Falso = ainda não ficou pronta: monte em blocos.
+function Palco:Vestir(raiz: BasePart, nome: string, o): boolean
+	return Adereco.Vestir(raiz, nome, o) ~= nil
+end
+-- A mesma coisa com as peças ancoradas; devolve a lista ou nil.
+function Palco:Solto(nome: string, cf: CFrame, o): { BasePart }?
+	return Adereco.Solto(nome, cf, o, self.Pasta)
+end
 function Palco:Anima(i: Instance, t: number, props, estilo, dir, atraso: number?): Tween
 	return Fx.Anima(i, t, props, estilo, dir, atraso)
 end
@@ -277,6 +286,9 @@ end
 -- Raios de sol num plano de frente para a câmera.
 function Palco:Raios(cf: CFrame, n: number, r: number, c1, c2, transp: number?): BasePart
 	local raiz, por = self:Grupo(cf)
+	if self:Vestir(raiz, "raios", { Escala = r / 10, Tinge = { Fx.CorDe(c1), Fx.CorDe(c2) }, Sombra = false }) then
+		return raiz
+	end
 	local tr = transp or 0.35
 	for i = 0, n - 1 do
 		local g = ANG(0, 0, i / n * math.pi * 2)
@@ -353,8 +365,10 @@ end
 function Palco:Chama(ponto: Vector3, k: number, cores)
 	local base = self:CF(ponto.X, ponto.Y, ponto.Z)
 	local lista = {}
-	for i, d in { { 0, 0, 1.9, 2.6, 3 }, { 0.55, 0.35, 1.2, 3.8, 2 }, { -0.6, -0.25, 1.1, 3.3, 2 }, { 0, 0.1, 0.9, 4.9, 1 } } do
-		lista[i] = { P = self:Peca("bloco", V3(1, 1, 1), base, cores[d[5]], { Mat = NEON, Transp = if i == 1 then 0.15 else 0 }), D = d, F = i * 2.1 + ponto.X }
+	local malha = Peca.Buscar and Peca.Buscar("chama") ~= nil
+	for i, d in if malha then { { 0, 0, 3, 4.9, 3 }, { 0.3, 0.25, 2.1, 3.7, 2 }, { -0.35, -0.1, 1.9, 3.1, 2 }, { 0, 0.5, 1.3, 2.4, 1 } } else { { 0, 0, 1.9, 2.6, 3 }, { 0.55, 0.35, 1.2, 3.8, 2 }, { -0.6, -0.25, 1.1, 3.3, 2 }, { 0, 0.1, 0.9, 4.9, 1 } } do
+		local tr = if malha then ({ 0.45, 0.25, 0.25, 0 })[i] elseif i == 1 then 0.15 else 0
+		lista[i] = { P = self:Peca("chama", V3(1, 1, 1), base, cores[d[5]], { Mat = NEON, Transp = tr }), D = d, F = i * 2.1 + ponto.X }
 	end
 	self:Sempre(function(_, t)
 		for _, l in lista do
@@ -380,8 +394,10 @@ function Palco:Subindo(porSegundo: number, r: number, alt: number, cores, o)
 			local a, raio, k = math.random() * 6.28, (o.Dentro or 0.3) * r + math.random() * r * 0.7, (o.Tam or 0.35) * (0.6 + math.random() * 0.8)
 			local t = (o.Tempo or 1.8) * (0.8 + math.random() * 0.4)
 			local de = V3(math.sin(a) * raio, o.Y or 0.4, math.cos(a) * raio)
-			local b = self:Peca("bloco", V3(k, k, k), self:CF(de.X, de.Y, de.Z) * ANG(n, n * 2, 0), cores[n % #cores + 1], { Mat = o.Mat or NEON })
-			self:Anima(b, t, { CFrame = self:CF(math.sin(a + 0.5) * raio, de.Y + alt * (0.7 + math.random() * 0.5), math.cos(a + 0.5) * raio) * ANG(n + 3, n + 4, 2), Transparency = 1 }, Enum.EasingStyle.Linear)
+			local forma = o.Forma or "estrela"
+			local plana = forma == "estrela" and Peca.Buscar ~= nil and Peca.Buscar(forma) ~= nil -- a estrela olha para a câmera
+			local b = self:Peca(forma, if plana then V3(k * 2.2, k * 2.2, k * 0.2) else V3(k, k, k), self:CF(de.X, de.Y, de.Z) * (if plana then ANG(0, 0, n) else ANG(n, n * 2, 0)), cores[n % #cores + 1], { Mat = o.Mat or NEON })
+			self:Anima(b, t, { CFrame = self:CF(math.sin(a + 0.5) * raio, de.Y + alt * (0.7 + math.random() * 0.5), math.cos(a + 0.5) * raio) * (if plana then ANG(0, 0, n + 2) else ANG(n + 3, n + 4, 2)), Transparency = 1 }, Enum.EasingStyle.Linear)
 			self:Sumir(b, t)
 		end
 	end)
@@ -408,12 +424,14 @@ function Palco:Petalas(ponto: Vector3, n: number, r: number, alt: number, cor, l
 		local h, w, e = alt * k, alt * 0.44 * (0.85 + (i * 3 % 4) * 0.11) * (1 - frente * 0.3), alt * 0.15 * (1 - frente * 0.4)
 		local pe = self:CF(ponto.X, ponto.Y, ponto.Z) * ANG(0, a, 0) * CF(0, -0.4, -r)
 		local raiz, por = self:Grupo(pe * CF(0, -h * 1.1, 0) * ANG(rad(16), 0, 0))
-		local tom = if i % 2 == 0 then escura else escura:Lerp(BRANCO, 0.12)
-		por("bloco", V3(w, h * 0.6, e), CF(0, h * 0.3, 0), tom)
-		por("cunha", V3(e, h * 0.4, w / 2), CFrame.fromMatrix(V3(w / 4, h * 0.8, 0), V3(0, 0, 1), V3(0, 1, 0), V3(-1, 0, 0)), tom)
-		por("cunha", V3(e, h * 0.4, w / 2), CFrame.fromMatrix(V3(-w / 4, h * 0.8, 0), V3(0, 0, -1), V3(0, 1, 0), V3(1, 0, 0)), tom)
-		por("bloco", V3(w * 0.14, h * 0.7, 0.12), CF(w * 0.12, h * 0.36, e / 2 + 0.02) * ANG(0, 0, rad(if i % 2 == 0 then 13 else -13)), luz, { Mat = NEON })
-		por("bloco", V3(w * 0.1, h * 0.34, 0.12), CF(-w * 0.2, h * 0.24, e / 2 + 0.02) * ANG(0, 0, rad(if i % 2 == 0 then -28 else 28)), luz, { Mat = NEON })
+		if not self:Vestir(raiz, if i % 2 == 0 then "petala1" else "petala2", { Escala = V3(w / 4.4, h / 10, e / 1.05) }) then
+			local tom = if i % 2 == 0 then escura else escura:Lerp(BRANCO, 0.12)
+			por("bloco", V3(w, h * 0.6, e), CF(0, h * 0.3, 0), tom)
+			por("cunha", V3(e, h * 0.4, w / 2), CFrame.fromMatrix(V3(w / 4, h * 0.8, 0), V3(0, 0, 1), V3(0, 1, 0), V3(-1, 0, 0)), tom)
+			por("cunha", V3(e, h * 0.4, w / 2), CFrame.fromMatrix(V3(-w / 4, h * 0.8, 0), V3(0, 0, -1), V3(0, 1, 0), V3(1, 0, 0)), tom)
+			por("bloco", V3(w * 0.14, h * 0.7, 0.12), CF(w * 0.12, h * 0.36, e / 2 + 0.02) * ANG(0, 0, rad(if i % 2 == 0 then 13 else -13)), luz, { Mat = NEON })
+			por("bloco", V3(w * 0.1, h * 0.34, 0.12), CF(-w * 0.2, h * 0.24, e / 2 + 0.02) * ANG(0, 0, rad(if i % 2 == 0 then -28 else 28)), luz, { Mat = NEON })
+		end
 		Fx.Anima(raiz, o.T or 0.5, { CFrame = pe * ANG(rad(-(o.Abre or 40) - (i * 5 % 3) * 7 - frente * 30), 0, 0) }, Enum.EasingStyle.Back, nil, (o.Atraso or 0) + (i * 3 % n) * 0.012)
 	end
 end
@@ -422,7 +440,8 @@ function Palco:Fitas(centro: Vector3, n: number, r: number, alt: number, cores, 
 	o = o or {}
 	local raiz, por = self:Grupo(self:CF(centro.X, centro.Y, centro.Z))
 	local passos = o.Passos or 15
-	for f = 0, n - 1 do
+	local vestida = o.Malha and self:Vestir(raiz, o.Malha, { Escala = r / (o.RaioMalha or 8), Sombra = false })
+	for f = 0, if vestida then -1 else n - 1 do
 		local a0 = f / n * math.pi * 2
 		local antes
 		for k = 0, passos do
@@ -444,6 +463,9 @@ end
 -- Círculo mágico deitado: anéis, estrela de oito pontas e runas.
 function Palco:Circulo(ponto: Vector3, r: number, cor, cor2): BasePart
 	local raiz, por = self:Grupo(self:CF(ponto.X, ponto.Y, ponto.Z))
+	if self:Vestir(raiz, "circulo", { Escala = r / 10, Sombra = false }) then
+		return raiz
+	end
 	local function anel(raio: number, larg: number, n: number, c, falha: number?)
 		for i = 0, n - 1 do
 			if not falha or i % falha ~= 0 then
@@ -510,15 +532,17 @@ end
 function Palco:Planetas(lista, t: number?)
 	for i, d in lista do -- { x, y, z, raio, cor, cor2, anel? }
 		local raiz, por = self:Grupo(self:CF(d[1], d[2] - 60, d[3]) * ANG(rad(12 * i), 0, rad(16 - i * 11)))
-		por("bola", V3(2, 2, 2) * d[4], CF(), d[5])
-		for k = -1, 1 do
-			local y = d[4] * 0.42 * k
-			local r = math.sqrt(d[4] * d[4] - y * y)
-			por("cil", V3(r * 2.03, d[4] * (0.16 + (k + 1) * 0.05), r * 2.03), CF(0, y, 0), if k == 0 then d[6] else Fx.CorDe(d[5]):Lerp(PRETO, 0.22))
-		end
-		if d[7] then
-			for j = 0, 23 do
-				por("bloco", V3(d[4] * 0.46, 0.2, d[4] * 0.42), ANG(0, rad(j * 15), 0) * CF(0, 0, -d[4] * 1.72), if j % 2 == 0 then d[6] else d[7], { Transp = 0.1 })
+		if not self:Vestir(raiz, "planeta" .. (i - 1) % 3 + 1, { Escala = d[4] * 2, Sombra = false }) then
+			por("bola", V3(2, 2, 2) * d[4], CF(), d[5])
+			for k = -1, 1 do
+				local y = d[4] * 0.42 * k
+				local r = math.sqrt(d[4] * d[4] - y * y)
+				por("cil", V3(r * 2.03, d[4] * (0.16 + (k + 1) * 0.05), r * 2.03), CF(0, y, 0), if k == 0 then d[6] else Fx.CorDe(d[5]):Lerp(PRETO, 0.22))
+			end
+			if d[7] then
+				for j = 0, 23 do
+					por("bloco", V3(d[4] * 0.46, 0.2, d[4] * 0.42), ANG(0, rad(j * 15), 0) * CF(0, 0, -d[4] * 1.72), if j % 2 == 0 then d[6] else d[7], { Transp = 0.1 })
+				end
 			end
 		end
 		Fx.Anima(raiz, t or 1.4, { CFrame = raiz.CFrame + V3(0, 60, 0) }, Enum.EasingStyle.Quart, nil, (i - 1) * 0.12)

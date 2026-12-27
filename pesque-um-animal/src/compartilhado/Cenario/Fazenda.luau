@@ -690,7 +690,7 @@ end
 -- NUVEM: bolas facetadas com a barriga achatada. Paleta: luz, sombra ------------------------------------------------------------------------------------
 function T.nuvem(o, v)
 	local R = o.R
-	local luz, sombra = o:Cor(1, "#FFFFFF"), o:Cor(2, "#C9DDF2")
+	local luz, sombra = o:Cor(1, "#FFFFFF"), o:Cor(2, "#E3F0FC")
 	local m = o:De("SmoothPlastic")
 	local lista = { { 0, 0, 0, 10.5, 7, 7.6 }, { -11, -0.8, 1, 8, 5.4, 6.4 }, { 11, -1, -1, 8.4, 5.6, 6.8 }, { -5, 4.4, -1, 7, 5.6, 6 }, { 5.4, 4, 1, 6.4, 5, 5.6 }, { -18, -2.2, 0, 5, 3.6, 4.4 }, { 18.4, -2, 1, 5.4, 3.8, 4.8 } }
 	if v == 2 then

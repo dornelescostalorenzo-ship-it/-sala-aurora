@@ -252,14 +252,20 @@ local function vestirMonte(base)
 	if n == 0 and not base.Monte then
 		return
 	end
+	local malha = Peca.Buscar ~= nil and Peca.Buscar("nota") ~= nil
+	if base.Monte and malha and not base.MonteMalha then
+		base.Monte:Destroy() -- nasceu em blocos, antes de a malha ficar pronta
+		base.Monte = nil
+	end
 	if not base.Monte then
+		base.MonteMalha = malha
 		local m = Instance.new("Model")
 		m.Name = "Monte"
 		local cf = CF(base.Modelo.Cofre.Position) * base.Nucleo.CFrame.Rotation
 		base.Monte, base.Macos = m, {}
 		for i, d in MACOS do
 			local c = cf * CF(d[1]) * ANG(0, (i * 7 % 5 - 2) * 0.05, 0)
-			base.Macos[i] = {
+			base.Macos[i] = if malha then { Peca.Nova("nota", V3(2.2, 1.06, 1.5), c, "#FFFFFF", { Transp = 1, Pai = m }) } else {
 				Peca.Nova("bloco", V3(2.16, 0.98, 1.46), c, if i % 2 == 0 then "#46C93C" else "#5BDB4C", { Transp = 1, Pai = m }),
 				Peca.Nova("bloco", V3(0.66, 1.02, 1.5), c, "#E4FFD8", { Transp = 1, Pai = m }),
 			}
@@ -279,7 +285,9 @@ local function vestirMonte(base)
 	end
 	for i, m in base.Macos do
 		local t = if i <= n then 0 else 1
-		m[1].Transparency, m[2].Transparency = t, t
+		for _, p in m do
+			p.Transparency = t
+		end
 	end
 end
 

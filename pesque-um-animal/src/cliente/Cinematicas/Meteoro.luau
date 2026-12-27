@@ -25,15 +25,17 @@ return function(p)
 	-- a queda
 	local queda = CFrame.lookAt(p.S + V3(58, 96, -140), p.S)
 	local meteoro, por = p:Grupo(queda)
-	p.Rocha(por, CF(), V3(12, 11, 12), PEDRA, PEDRA3)
-	p.Rocha(por, ANG(0.7, 0.5, 0.9), V3(11, 10.4, 11), PEDRA2, PEDRA)
-	for i = 1, 8 do
-		por("bloco", V3(0.9, 6, 0.9), ANG(i * 1.3, i * 2.1, i * 0.7) * CF(0, 0, -7), if i % 2 == 0 then AMARELO else LARANJA, { Mat = NEON })
-	end
-	por("bola", V3(19, 19, 19), CF(0, 0, 0.6), LARANJA, { Mat = NEON, Transp = 0.7 })
-	for i = 1, 12 do -- cauda em blocos
-		local k = 13.4 - i * 0.92
-		por("bloco", V3(k, k, k * 1.3), CF(math.sin(i * 2) * 1.1, math.cos(i * 2.6) * 1.1, 2 + i * 6) * ANG(0, 0, i * 0.7), if i < 4 then AMARELO elseif i < 8 then LARANJA else VERMELHO, { Mat = NEON, Transp = 0.24 + i * 0.055 })
+	if not p:Vestir(meteoro, "meteoro", { Sombra = false }) then
+		p.Rocha(por, CF(), V3(12, 11, 12), PEDRA, PEDRA3)
+		p.Rocha(por, ANG(0.7, 0.5, 0.9), V3(11, 10.4, 11), PEDRA2, PEDRA)
+		for i = 1, 8 do
+			por("bloco", V3(0.9, 6, 0.9), ANG(i * 1.3, i * 2.1, i * 0.7) * CF(0, 0, -7), if i % 2 == 0 then AMARELO else LARANJA, { Mat = NEON })
+		end
+		por("bola", V3(19, 19, 19), CF(0, 0, 0.6), LARANJA, { Mat = NEON, Transp = 0.7 })
+		for i = 1, 12 do -- cauda em blocos
+			local k = 13.4 - i * 0.92
+			por("bloco", V3(k, k, k * 1.3), CF(math.sin(i * 2) * 1.1, math.cos(i * 2.6) * 1.1, 2 + i * 6) * ANG(0, 0, i * 0.7), if i < 4 then AMARELO elseif i < 8 then LARANJA else VERMELHO, { Mat = NEON, Transp = 0.24 + i * 0.055 })
+		end
 	end
 	Peca.Particulas(meteoro, "fire_main", { Cor = "#FFD25A", Cor2 = "#FF3B1A", Taxa = if p.Leve then 30 else 60, Vida = 0.9, Vel = 9, Tam = 11, Luz = 1, Fim = 0.2 })
 	Peca.Particulas(meteoro, "smoke_main", { Cor = "#5A2A24", Cor2 = "#1E1010", Taxa = if p.Leve then 14 else 30, Vida = 1.6, Vel = 6, Tam = 15, Transp = 0.35, Fim = 1.5 })
@@ -77,8 +79,8 @@ return function(p)
 		local alto, r = 12 + (i * 7 % 9), 13 + i % 3 * 2.4
 		local pe = p:CF(0, 0, 0) * ANG(0, a, 0) * CF(0, 0, -r)
 		if pe.Position.Z - p.S.Z < 9 then
-			local c = p:Peca("bloco", V3(3.6, 0.4, 2.4), pe, if i % 3 == 0 then "#FFD9C2" elseif i % 3 == 1 then "#FF9C6B" else "#FFFFFF", { Transp = 0.08 })
-			p:Anima(c, 0.34, { Size = V3(3.2, alto, 2), CFrame = pe * CF(0, alto / 2 - 0.5, -1.2) * ANG(rad(-13), 0, 0) })
+			local c = p:Peca("jorro", V3(4.6, 0.4, 3.6), pe, if i % 3 == 0 then "#FFD9C2" elseif i % 3 == 1 then "#FF9C6B" else "#FFFFFF", { Transp = 0.08 })
+			p:Anima(c, 0.34, { Size = V3(5, alto * 1.25, 4), CFrame = pe * CF(0, alto / 2 - 0.5, -1.2) * ANG(rad(-13), 0, 0) })
 			p:Anima(c, 0.55, { Size = V3(4.2, 0.2, 3.4), CFrame = pe * CF(0, -0.3, -4) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.34)
 			p:Sumir(c, 0.95)
 		end
@@ -88,22 +90,26 @@ return function(p)
 
 	-- cratera de magma e a rocha pulsando como um ovo
 	local cratera, chao = p:Grupo(p:CF(0, 0.1, 0))
-	p.Oito(chao, 29, 0.5, CF(0, 0, 0), PEDRA2)
-	p.Oito(chao, 23, 0.8, CF(0, 0, 0) * ANG(0, 0.3, 0), PEDRA)
-	p.Oito(chao, 17, 1, CF(0, 0, 0), VERMELHO, { Mat = NEON })
-	p.Oito(chao, 13, 1.1, CF(0, 0, 0) * ANG(0, 0.3, 0), LARANJA, { Mat = NEON })
-	p.Oito(chao, 8, 1.2, CF(0, 0, 0), AMARELO, { Mat = NEON })
+	if not p:Vestir(cratera, "cratera") then
+		p.Oito(chao, 29, 0.5, CF(0, 0, 0), PEDRA2)
+		p.Oito(chao, 23, 0.8, CF(0, 0, 0) * ANG(0, 0.3, 0), PEDRA)
+		p.Oito(chao, 17, 1, CF(0, 0, 0), VERMELHO, { Mat = NEON })
+		p.Oito(chao, 13, 1.1, CF(0, 0, 0) * ANG(0, 0.3, 0), LARANJA, { Mat = NEON })
+		p.Oito(chao, 8, 1.2, CF(0, 0, 0), AMARELO, { Mat = NEON })
+	end
 	p:Escalar(cratera, 0.05, 1, 0.4)
 	p:Rachaduras(V3(0, 0.35, 0), 11, 34, "#FF7A24", { Larg = 1.3 })
 	local ovo, ro = p:Grupo(p:CF(0, -13, 0))
-	for i, d in { { 7.6, 2.2, 1.1 }, { 10.8, 3.4, 4.1 }, { 9.6, 2.8, 7.4 }, { 6.6, 2.2, 10 }, { 3.2, 1, 11.5 } } do
-		p.Oito(ro, d[1], d[2], CF(0, d[3], 0) * ANG(rad(i % 2 * 5 - 2), i * 0.35, rad(3 - i)), if i % 2 == 0 then PEDRA else PEDRA3)
-		if i < 5 then -- veio aceso entre as camadas
-			p.Oito(ro, d[1] * 0.97, 0.8, CF(0, d[3] + d[2] / 2 + 0.1, 0) * ANG(0, i * 0.35, 0), if i % 2 == 0 then AMARELO else LARANJA, { Mat = NEON })
+	if not p:Vestir(ovo, "ovo") then
+		for i, d in { { 7.6, 2.2, 1.1 }, { 10.8, 3.4, 4.1 }, { 9.6, 2.8, 7.4 }, { 6.6, 2.2, 10 }, { 3.2, 1, 11.5 } } do
+			p.Oito(ro, d[1], d[2], CF(0, d[3], 0) * ANG(rad(i % 2 * 5 - 2), i * 0.35, rad(3 - i)), if i % 2 == 0 then PEDRA else PEDRA3)
+			if i < 5 then -- veio aceso entre as camadas
+				p.Oito(ro, d[1] * 0.97, 0.8, CF(0, d[3] + d[2] / 2 + 0.1, 0) * ANG(0, i * 0.35, 0), if i % 2 == 0 then AMARELO else LARANJA, { Mat = NEON })
+			end
 		end
-	end
-	for i = 0, 6 do
-		ro("bloco", V3(0.55, 3.2, 0.6), CF(0, 4 + i % 3 * 2.2, 0) * ANG(0, i * 0.9, 0) * CF(0, 0, -5.2) * ANG(0, 0, rad(i * 47 - 60)), if i % 2 == 0 then AMARELO else LARANJA, { Mat = NEON })
+		for i = 0, 6 do
+			ro("bloco", V3(0.55, 3.2, 0.6), CF(0, 4 + i % 3 * 2.2, 0) * ANG(0, i * 0.9, 0) * CF(0, 0, -5.2) * ANG(0, 0, rad(i * 47 - 60)), if i % 2 == 0 then AMARELO else LARANJA, { Mat = NEON })
+		end
 	end
 	p:Anima(ovo, 0.5, { CFrame = p:CF(0, 0.6, 0) }, Enum.EasingStyle.Back)
 	p:Esperar(0.45)
@@ -145,7 +151,7 @@ return function(p)
 			p:Chama(V3(d[1], 0.2, d[2]), d[3], { AMARELO, LARANJA, VERMELHO })
 		end
 	end
-	p:Subindo(16, 18, 18, { AMARELO, LARANJA, VERMELHO }, { Tam = 0.42 })
+	p:Subindo(16, 18, 18, { AMARELO, LARANJA, VERMELHO }, { Tam = 0.5, Forma = "caco" })
 	p:Titulo({ Y = 0.17 })
 	for i = 1, 4 do
 		p:Nota(({ 0, 7, 12, 19 })[i], 0.8)

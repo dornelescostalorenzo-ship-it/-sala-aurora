@@ -37,6 +37,16 @@ end
 -- Anel deitado que cresce e some (ondas na água, impacto).
 function Fx.Anel(pos: Vector3, r0: number, r1: number, t: number, c, o)
 	o = o or {}
+	local fino = (o.Larg or 0.7) * 1.4 / r1
+	local forma = if fino < 0.075 then "anelfino" elseif fino < 0.16 then "anel" else "anelgrosso"
+	if Peca.Buscar and Peca.Buscar(forma) then
+		local alto = math.max(o.Alt or 0.25, (o.Larg or 0.7) * 0.7)
+		local cf = CF(pos) * (o.Giro or CF())
+		local p = Peca.Nova(forma, V3(r0 * 2, alto, r0 * 2), cf, c, { Mat = o.Mat or NEON, Transp = o.Transp or 0.1, Pai = o.Pai or pasta })
+		Anima(p, t, { CFrame = cf * CF(0, o.Sobe or 0, 0), Size = V3(r1 * 2, alto * (o.AltFim or 0.4), r1 * 2), Transparency = 1 }, o.Estilo)
+		Fx.Sumir(p, t + 0.05)
+		return p
+	end
 	local n = o.N or 20
 	local m, raiz = Peca.Modelo("Anel", CF(pos) * (o.Giro or CF()), o.Pai or pasta)
 	local pecas = {}
@@ -53,19 +63,21 @@ function Fx.Anel(pos: Vector3, r0: number, r1: number, t: number, c, o)
 	return m
 end
 
--- Gotas ou pedaços voando em arco.
+-- Gotas ou pedaços voando em arco. Forma: gota (padrão), bloco (vira caco facetado), moeda, pixel (cubo mesmo)...
+local TROCA = { bloco = { "caco", "caco2", "caco3" }, pixel = { "bloco" } }
 function Fx.Pedacos(pos: Vector3, n: number, forca: number, tam: number, cores, o)
 	o = o or {}
+	local formas = TROCA[o.Forma] or { o.Forma or "gota" }
 	for i = 1, n do
 		local a, alto = sorteio:NextNumber(0, math.pi * 2), sorteio:NextNumber(0.5, 1)
 		local dir = V3(math.sin(a) * sorteio:NextNumber(0.25, 1), 0, math.cos(a) * sorteio:NextNumber(0.25, 1))
 		local k = tam * sorteio:NextNumber(0.6, 1.3)
-		local p = Peca.Nova(o.Forma or "bola", V3(k, k, k), CF(pos), cores[(i - 1) % #cores + 1], { Mat = o.Mat, Transp = o.Transp or 0, Pai = o.Pai or pasta })
+		local p = Peca.Nova(formas[i % #formas + 1], if o.Forma == "moeda" then V3(k, k * 0.22, k) else V3(k, k, k), CF(pos), cores[(i - 1) % #cores + 1], { Mat = o.Mat, Transp = o.Transp or 0, Pai = o.Pai or pasta })
 		local t = (o.Tempo or 0.8) * sorteio:NextNumber(0.75, 1.15)
 		local topo = pos + dir * forca * 0.55 + V3(0, forca * alto * (o.Alto or 1), 0)
 		local fim = pos + dir * forca - V3(0, o.Cai or 1.5, 0)
 		Anima(p, t * 0.45, { CFrame = CF(topo) * ANG(a, a * 2, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-		Anima(p, t * 0.55, { CFrame = CF(fim) * ANG(a * 3, a, a), Size = V3(k, k, k) * 0.4 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, t * 0.45)
+		Anima(p, t * 0.55, { CFrame = CF(fim) * ANG(a * 3, a, a), Size = p.Size * 0.4 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, t * 0.45)
 		Fx.Sumir(p, t + 0.05)
 	end
 end
@@ -77,6 +89,18 @@ function Fx.Respingo(pos: Vector3, k: number, c, o)
 	local pai = o.Pai or pasta
 	Fx.Anel(pos + V3(0, 0.1, 0), 0.6 * k, 4.6 * k, 0.7, c, { Larg = 0.6 * k, Mat = Enum.Material.SmoothPlastic, Transp = 0.15, N = 16, Pai = o.Pai })
 	Fx.Pedacos(pos, math.floor(6 + 4 * k), 4.4 * k, 0.5 * math.sqrt(k), { c, "#FFFFFF", "#A9E8FF" }, { Forma = "bloco", Pai = o.Pai })
+	if Peca.Buscar and Peca.Buscar("coroa") and Peca.Buscar("jorro") then
+		local volta = CF(pos) * ANG(0, sorteio:NextNumber(0, 6), 0)
+		local p = Peca.Nova("coroa", V3(1.6 * k, 0.3, 1.6 * k), volta, c, { Transp = 0.06, Pai = pai })
+		Anima(p, 0.22, { Size = V3(5.6 * k, 4 * k, 5.6 * k), CFrame = volta * CF(0, 1.7 * k, 0) })
+		Anima(p, 0.34, { Size = V3(8.6 * k, 0.2, 8.6 * k), CFrame = volta * CF(0, -0.1, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.22)
+		Fx.Sumir(p, 0.57)
+		p = Peca.Nova("jorro", V3(1.4 * k, 0.4, 1.4 * k), volta, "#FFFFFF", { Transp = 0.06, Pai = pai })
+		Anima(p, 0.28, { Size = V3(1.7 * k, 5.4 * k, 1.7 * k), CFrame = volta * CF(0, 2.6 * k, 0) })
+		Anima(p, 0.32, { Size = V3(2.8 * k, 0.2, 2.8 * k), CFrame = volta * CF(0, -0.1, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.28)
+		Fx.Sumir(p, 0.61)
+		return
+	end
 	local n = 9
 	for i = 0, n - 1 do
 		local g = CF(pos) * ANG(0, i / n * math.pi * 2, 0)
@@ -119,6 +143,18 @@ function Fx.Raio(a: Vector3, b: Vector3, c, esp: number, t: number, o)
 		if (alvo - anterior).Magnitude > 0.05 then
 			local p = Peca.Barra(anterior, alvo, esp, c, { Mat = NEON, Pai = m })
 			Anima(p, t, { Transparency = 1, Size = V3(esp * 0.2, esp * 0.2, p.Size.Z) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			-- galhos finos que saem para os lados
+			if i > 1 and i < n and i % 2 == 0 then
+				local de = anterior
+				for g = 1, 2 do
+					local para = de + (alvo - anterior) * (0.6 / g) + V3(sorteio:NextNumber(-1, 1), sorteio:NextNumber(-0.4, 0.1), sorteio:NextNumber(-0.6, 0.6)) * (abre * 1.8 / g)
+					if (para - de).Magnitude > 0.05 then
+						local q = Peca.Barra(de, para, esp * 0.5 / g, c, { Mat = NEON, Pai = m })
+						Anima(q, t * 0.8, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+					end
+					de = para
+				end
+			end
 		end
 		anterior = alvo
 	end

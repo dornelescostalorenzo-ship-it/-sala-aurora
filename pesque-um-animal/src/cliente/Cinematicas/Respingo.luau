@@ -6,23 +6,25 @@ local LISO, NEON = Enum.Material.SmoothPlastic, Enum.Material.Neon
 return function(p)
 	local base = p:CF(0, 0.2, 0)
 	local jangada, por = p:Grupo(base)
-	for i = -2, 2 do
-		local c = if i % 2 == 0 then "#C08E56" else "#AC7C45"
-		por("bloco", V3(2.05, 1.5, 11.6), CF(i * 2.2, 0, 0), c)
-		por("bloco", V3(1.5, 2, 11.2), CF(i * 2.2, 0, 0), c)
-		por("bloco", V3(1.35, 1.2, 11.8), CF(i * 2.2, 0, 0), "#EBCB98")
+	if not p:Vestir(jangada, "jangada") then
+		for i = -2, 2 do
+			local c = if i % 2 == 0 then "#C08E56" else "#AC7C45"
+			por("bloco", V3(2.05, 1.5, 11.6), CF(i * 2.2, 0, 0), c)
+			por("bloco", V3(1.5, 2, 11.2), CF(i * 2.2, 0, 0), c)
+			por("bloco", V3(1.35, 1.2, 11.8), CF(i * 2.2, 0, 0), "#EBCB98")
+		end
+		for _, z in { -3.8, 3.8 } do
+			por("bloco", V3(11.8, 0.5, 1), CF(0, 1.05, z), "#F2E3BF")
+		end
+		por("bloco", V3(0.55, 9.6, 0.55), CF(-4.6, 5.4, -4.6), "#8A5F35")
+		for i = 0, 2 do -- bandeirinha
+			por("bloco", V3(1.35, 2.1 - i * 0.5, 0.2), CF(-3.6 + i * 1.3, 8.9 + (i % 2) * 0.14, -4.6), if i % 2 == 0 then "#F2503F" else "#FFFFFF")
+		end
+		por("bloco", V3(2.3, 2, 2.3), CF(4.1, 2, -4.1) * ANG(0, rad(18), 0), "#C98F4E") -- caixote
+		por("bloco", V3(2.45, 0.4, 2.45), CF(4.1, 2, -4.1) * ANG(0, rad(18), 0), "#8A5F35")
+		por("bloco", V3(1, 0.8, 1), CF(3.8, 3.3, -4) * ANG(0, rad(40), 0), "#F2503F")
+		por("bloco", V3(0.9, 0.7, 0.9), CF(4.7, 3.25, -4.4) * ANG(0, rad(10), 0), "#FFC928")
 	end
-	for _, z in { -3.8, 3.8 } do
-		por("bloco", V3(11.8, 0.5, 1), CF(0, 1.05, z), "#F2E3BF")
-	end
-	por("bloco", V3(0.55, 9.6, 0.55), CF(-4.6, 5.4, -4.6), "#8A5F35")
-	for i = 0, 2 do -- bandeirinha
-		por("bloco", V3(1.35, 2.1 - i * 0.5, 0.2), CF(-3.6 + i * 1.3, 8.9 + (i % 2) * 0.14, -4.6), if i % 2 == 0 then "#F2503F" else "#FFFFFF")
-	end
-	por("bloco", V3(2.3, 2, 2.3), CF(4.1, 2, -4.1) * ANG(0, rad(18), 0), "#C98F4E") -- caixote
-	por("bloco", V3(2.45, 0.4, 2.45), CF(4.1, 2, -4.1) * ANG(0, rad(18), 0), "#8A5F35")
-	por("bloco", V3(1, 0.8, 1), CF(3.8, 3.3, -4) * ANG(0, rad(40), 0), "#F2503F")
-	por("bloco", V3(0.9, 0.7, 0.9), CF(4.7, 3.25, -4.4) * ANG(0, rad(10), 0), "#FFC928")
 	local empurrar = p:Boiar(jangada, base)
 	p:Escalar(jangada, 0.2, 1, 0.35)
 
@@ -50,6 +52,6 @@ return function(p)
 	p:Som("agua", { Vol = 0.6 })
 	p:Tremer(0.35, 0.25)
 	p:Anel(V3(0, 0.1, 0), 6, 13, 0.6, "#E9FBFF", { Mat = LISO, Larg = 0.8, N = 14 })
-	p:Pedacos(V3(0, 3, 0), 16, 9, 0.6, { "#FFD23F", "#FFFFFF", "#FF8AC2" }, { Forma = "bloco", Mat = NEON, Cai = 3, Tempo = 0.9 })
+	p:Pedacos(V3(0, 3, 0), 16, 9, 0.6, { "#FFD23F", "#FFFFFF", "#FF8AC2" }, { Forma = "estrela", Mat = NEON, Cai = 3, Tempo = 0.9 })
 	p:Esperar(0.4)
 end

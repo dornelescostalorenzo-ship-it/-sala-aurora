@@ -15,15 +15,17 @@ return function(p)
 
 	-- redemoinho: degraus escurecendo e cinco braços em espiral
 	local olho, por = p:Grupo(p:CF(0, 0.2, 0))
-	for i, d in { { 17, "#4A1F8C" }, { 13.6, "#381570" }, { 10.2, "#270D54" }, { 7, "#180638" }, { 4, "#05010F" } } do
-		p.Oito(por, d[1] * 2, 0.12, CF(0, i * 0.06, 0) * ANG(0, i * 0.4, 0), d[2])
-	end
-	for braco = 0, 4 do
-		for k = 0, 9 do
-			local r = 2.8 + k * 1.5
-			local a = rad(braco * 72 + k * 27)
-			local cor = if k % 3 == 0 then p.Cor2 elseif k % 3 == 1 then p.Cor else "#F3E4FF"
-			por("bloco", V3(0.6 + k * 0.1, 0.4, 1.5 + k * 0.28), ANG(0, a, 0) * CF(0, 0.5, -r) * ANG(0, rad(68), 0), cor, { Mat = NEON })
+	if not p:Vestir(olho, "olho", { Sombra = false }) then
+		for i, d in { { 17, "#4A1F8C" }, { 13.6, "#381570" }, { 10.2, "#270D54" }, { 7, "#180638" }, { 4, "#05010F" } } do
+			p.Oito(por, d[1] * 2, 0.12, CF(0, i * 0.06, 0) * ANG(0, i * 0.4, 0), d[2])
+		end
+		for braco = 0, 4 do
+			for k = 0, 9 do
+				local r = 2.8 + k * 1.5
+				local a = rad(braco * 72 + k * 27)
+				local cor = if k % 3 == 0 then p.Cor2 elseif k % 3 == 1 then p.Cor else "#F3E4FF"
+				por("bloco", V3(0.6 + k * 0.1, 0.4, 1.5 + k * 0.28), ANG(0, a, 0) * CF(0, 0.5, -r) * ANG(0, rad(68), 0), cor, { Mat = NEON })
+			end
 		end
 	end
 	p:Escalar(olho, 0.05, 1, 0.6, Enum.EasingStyle.Quad)
@@ -50,9 +52,11 @@ return function(p)
 		if i < 3 then
 			local onde = V3(x * 1.12, 0, -6)
 			local c, cr = p:Grupo(p:CF(onde.X, -9, onde.Z) * ANG(0, 0, rad(-x * 1.2)))
-			p.Cristal(cr, CF(0, 1, 0), 2.3, p.Cor, p.Cor2)
-			p.Cristal(cr, CF(2.4, -0.8, 0.8) * ANG(rad(10), 0, rad(-26)), 1.4, p.Cor, p.Cor2)
-			p.Cristal(cr, CF(-2.2, -1, 1) * ANG(rad(12), 0, rad(24)), 1.3, p.Cor, p.Cor2)
+			if not p:Vestir(c, "cristal", { CF = CF(0, 1, 0) * ANG(0, i, 0), Escala = 2.5 }) then
+				p.Cristal(cr, CF(0, 1, 0), 2.3, p.Cor, p.Cor2)
+				p.Cristal(cr, CF(2.4, -0.8, 0.8) * ANG(rad(10), 0, rad(-26)), 1.4, p.Cor, p.Cor2)
+				p.Cristal(cr, CF(-2.2, -1, 1) * ANG(rad(12), 0, rad(24)), 1.3, p.Cor, p.Cor2)
+			end
 			p:Anima(c, 0.3, { CFrame = p:CF(onde.X, 2.2, onde.Z) * ANG(0, 0, rad(-x * 1.2)) }, Enum.EasingStyle.Back)
 		end
 		p:Esperar(if i == 3 then 0.02 else 0.36)
@@ -73,14 +77,19 @@ return function(p)
 		local alto = 3.5 - math.abs(i) * 0.36
 		local pe = p:CF(math.sin(a) * 13, 0, -math.cos(a) * 12) * ANG(0, -a, 0) * ANG(rad(-12), 0, 0) * ANG(0, 0, rad(-i * 9))
 		local c, cr = p:Grupo(pe * CF(0, -14, 0))
-		p.Cristal(cr, CF(0, 0, 0), alto, p.Cor, p.Cor2)
-		p.Cristal(cr, CF(2.6, -3, 1.6) * ANG(0, 0, rad(-18)), alto * 0.5, p.Cor, p.Cor2)
+		if not p:Vestir(c, "cristal", { CF = ANG(0, i * 1.3, 0), Escala = alto }) then
+			p.Cristal(cr, CF(0, 0, 0), alto, p.Cor, p.Cor2)
+			p.Cristal(cr, CF(2.6, -3, 1.6) * ANG(0, 0, rad(-18)), alto * 0.5, p.Cor, p.Cor2)
+		end
 		p:Anima(c, 0.45, { CFrame = pe * CF(0, 4.6 - math.abs(i) * 0.5, 0) }, Enum.EasingStyle.Back, nil, math.abs(i) * 0.06)
 	end
 	-- lascas flutuam em órbita baixa
 	local orbita, lasca = p:Grupo(p:CF(0, 3.4, 0))
 	for i = 0, 5 do
-		p.Cristal(lasca, ANG(0, rad(i * 60), 0) * CF(0, math.sin(i * 2) * 0.9, -9.5) * ANG(rad(20), 0, rad(if i % 2 == 0 then 24 else -24)), 0.5, p.Cor, p.Cor2)
+		local cf = ANG(0, rad(i * 60), 0) * CF(0, math.sin(i * 2) * 0.9, -9.5) * ANG(rad(20), 0, rad(if i % 2 == 0 then 24 else -24))
+		if not p:Vestir(orbita, "lasca", { CF = cf, Escala = 0.6 + i % 2 * 0.2 }) then
+			p.Cristal(lasca, cf, 0.5, p.Cor, p.Cor2)
+		end
 	end
 	p:Escalar(orbita, 0.05, 1, 0.8)
 	p:Girar(orbita, V3(0, 1.1, 0))

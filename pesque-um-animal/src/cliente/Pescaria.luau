@@ -99,13 +99,17 @@ local function criarSombra(pos: Vector3)
 	local function por(sx: number, sz: number, cf: CFrame)
 		Peca.Nova("bloco", V3(sx, 0.08, sz), cf, "#06182A", { Transp = 0.35, Pai = m, Solda = raiz })
 	end
-	por(1.6, 6.6, CF())
-	por(2.8, 4.6, CF(0, 0.01, -0.3))
-	por(3.8, 2.4, CF(0, 0.02, -0.6))
-	por(5.6, 0.9, CF(0, 0.01, -0.2)) -- nadadeiras
-	por(0.9, 1.6, CF(0, 0, 3.8))
-	por(1.1, 2.4, CF(0.8, 0.01, 4.9) * ANG(0, 0.6, 0))
-	por(1.1, 2.4, CF(-0.8, 0.02, 4.9) * ANG(0, -0.6, 0))
+	if Peca.Buscar and Peca.Buscar("peixe") then
+		Peca.Nova("peixe", V3(6.2, 0.1, 10.6), CF(), "#06182A", { Transp = 0.3, Pai = m, Solda = raiz })
+	else
+		por(1.6, 6.6, CF())
+		por(2.8, 4.6, CF(0, 0.01, -0.3))
+		por(3.8, 2.4, CF(0, 0.02, -0.6))
+		por(5.6, 0.9, CF(0, 0.01, -0.2)) -- nadadeiras
+		por(0.9, 1.6, CF(0, 0, 3.8))
+		por(1.1, 2.4, CF(0.8, 0.01, 4.9) * ANG(0, 0.6, 0))
+		por(1.1, 2.4, CF(-0.8, 0.02, 4.9) * ANG(0, -0.6, 0))
+	end
 	local inicio = os.clock()
 	local passo
 	passo = RunService.RenderStepped:Connect(function()

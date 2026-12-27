@@ -1557,6 +1557,21 @@ metodos.Workspace = {
 		return {}
 	end,
 }
+-- posição do sol pela conta da biblioteca G3D (aproximação: aqui só importa ter uma luz coerente)
+local function sol(l, lua: boolean)
+	local a = 2 * math.pi * l.ClockTime / 24 + (if lua then math.pi else 0)
+	local s = V3.new(math.sin(a), -math.cos(a), 0)
+	local g = math.rad(23.5 - l.GeographicLatitude)
+	return CF.fromAxisAngle(V3.new(-s.Y, s.X, 0), g) * s
+end
+metodos.Lighting = {
+	GetSunDirection = function(i)
+		return sol(i, false)
+	end,
+	GetMoonDirection = function(i)
+		return sol(i, true)
+	end,
+}
 metodos.WorldRoot = {
 	GetPartBoundsInBox = function()
 		return {}
