@@ -1535,6 +1535,12 @@ metodos.CollectionService = {
 	end,
 }
 metodos.Workspace = {
+	BulkMoveTo = function(_, pecas, cfs)
+		assert(#pecas == #cfs, "BulkMoveTo: listas de tamanhos diferentes")
+		for i, p in pecas do
+			p.CFrame = cfs[i]
+		end
+	end,
 	GetServerTimeNow = function(i)
 		return i._.m.Sim.Epoca + i._.m.Sim.Tempo
 	end,

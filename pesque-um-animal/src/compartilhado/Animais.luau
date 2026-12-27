@@ -34,7 +34,7 @@ local lista = {
 		V = { T = "quadrupede", c1 = "#F7FBFF", c2 = "#DCEBFA", c3 = "#8FD3FF", cara = "#4A4358", pele = "#5A526B", la = "#FFFFFF", focinho = "ovelha", orelha = "caida", casco = "#FFD98A", cauda = "toco", perna = 1.1, olhar = "sono", ExtraCabeca = { "halo" }, Extra = { "asas", "fx_brilho" }, corAsa = "#FFFFFF", corAsa2 = "#CFE9FF", fx1 = "#BDE6FF" } },
 	{ Id = "capivara", Nome = "Capivara Suprema", Area = "praia", Raridade = "secreto", Chance = 1.1e6, Kg = 90,
 		Texto = "Amiga de todos. Dona de tudo. Preocupada com nada.",
-		V = { T = "quadrupede", c1 = "#A9713F", c2 = "#C99058", c3 = "#7A4B28", focinho = "capivara", orelha = "mini", cauda = "toco", comp = 4.2, alt = 2.7, larg = 2.6, perna = 1, olhar = "sono", casco = "#5A3820", ExtraCabeca = { "coroa", "oculos" }, Extra = { "fx_brilho", "orbitas" }, fx1 = "#FFE27A" } },
+		V = { T = "quadrupede", c1 = "#A9713F", c2 = "#C99058", c3 = "#7A4B28", focinho = "capivara", orelha = "mini", cauda = "toco", comp = 4.2, alt = 2.7, larg = 2.6, perna = 1, olhar = "sono", casco = "#5A3820", corAstro = "#FFD34D", ExtraCabeca = { "coroa", "oculos" }, Extra = { "fx_brilho", "orbitas" }, fx1 = "#FFE27A" } },
 
 	-------------------------------------------------------------- RECIFE DE CORAL
 	{ Id = "palhaco", Nome = "Peixe-Palhaço Tímido", Area = "recife", Raridade = "comum", Chance = 2, Kg = 0.2,
@@ -48,7 +48,7 @@ local lista = {
 		V = { T = "tartaruga", c1 = "#58B84A", c2 = "#FFE9C2", c3 = "#FF5F6D", pele = "#8FD46A", casco = "melancia" } },
 	{ Id = "polvoartista", Nome = "Polvo Artista", Area = "recife", Raridade = "raro", Chance = 20, Kg = 9,
 		Texto = "Pinta oito quadros ao mesmo tempo. Todos com tinta própria.",
-		V = { T = "polvo", c1 = "#B06BE8", c2 = "#F0D4FF", c3 = "#FF7AC6", pintas = "#7DE8E0", Extra = { "flor" } } },
+		V = { T = "polvo", c1 = "#B06BE8", c2 = "#F0D4FF", c3 = "#FF7AC6", pintas = "#7DE8E0", Extra = { "boina", "pincel" } } },
 	{ Id = "raiaborboleta", Nome = "Raia Borboleta", Area = "recife", Raridade = "epico", Chance = 90, Kg = 30,
 		Texto = "Passou pela fase de lagarta no fundo do mar. Não gosta de falar disso.",
 		V = { T = "raia", c1 = "#3E7BE8", c2 = "#DCEBFF", c3 = "#FFB02E", Extra = { "fx_brilho" }, fx1 = "#FFE27A" } },
@@ -144,7 +144,7 @@ local lista = {
 		V = { T = "quadrupede", c1 = "#FFFFFF", c2 = "#E3F1FB", c3 = "#7CC4F0", focinho = "urso", orelha = "redonda", orelhaInt = "#BFD9EC", cauda = "peixe", caudaCor = "#A8DBF7", comp = 4, alt = 2.8, larg = 2.8, casco = "#2E3A4C", barbatanas = "#A8DBF7", ExtraCabeca = { "gorro" } } },
 	{ Id = "mamute", Nome = "Mamute das Marés", Area = "gelo", Raridade = "mitico", Chance = 7500, Kg = 6200,
 		Texto = "Ficou congelado dez mil anos. Acordou perguntando pelo café.",
-		V = { T = "quadrupede", c1 = "#8A4F2C", c2 = "#B5713F", c3 = "#F0D9B0", focinho = "elefante", orelha = "elefante", la = "#7A4324", comp = 4.2, alt = 3.2, larg = 3, perna = 1.5, casco = "#5A3018", cauda = "toco", iris = "#2E1A0E", Extra = { "fx_neve" }, fx1 = "#FFFFFF" } },
+		V = { T = "quadrupede", c2 = "#B5713F", c3 = "#F0D9B0", focinho = "elefante", orelha = "elefante", orelhaT = 0.72, orelhaInt = "#C98A66", tex = "pelo", longo = true, cara = "#A9602F", c1 = "#B5652E", saia = "#6E3A1C", alto = "#D98A48", franja = "#C9753A", trombaA = "#9C5630", trombaB = "#B8703F", presasG = 1.35, comp = 4.4, alt = 3.3, larg = 3.1, perna = 1.5, casco = "#5A3018", cauda = "toco", iris = "#E6A100", Extra = { "manta", "cabana", "fx_neve" }, fx1 = "#FFFFFF" } },
 	{ Id = "raposaaurora", Nome = "Raposa Aurora", Area = "gelo", Raridade = "divino", Chance = 1e5, Kg = 6,
 		Texto = "Quando balança o rabo, o céu muda de cor em três países.",
 		V = { T = "quadrupede", c1 = "#4DE8C2", c2 = "#F2FFFB", c3 = "#8A6BFF", focinho = "cao", orelha = "ponta", orelhaInt = "#8A6BFF", cauda = "felpuda", comp = 3.4, alt = 2.1, larg = 2, jubaCor = "#8A6BFF", jubaCor2 = "#5CC9FF", iris = "#5A2ECC", casco = "#8A6BFF", ExtraCabeca = { "halo" }, Extra = { "fx_estrelas", "aneis" }, fx1 = "#7DFFD9", fx2 = "#B39BFF" } },
