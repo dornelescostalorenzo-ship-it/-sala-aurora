@@ -3,6 +3,7 @@
 
 local Animais = require(script.Parent.Animais)
 local Areas = require(script.Parent.Areas)
+local Climas = require(script.Parent.Climas)
 local Config = require(script.Parent.Config)
 local Mutacoes = require(script.Parent.Mutacoes)
 local Raridades = require(script.Parent.Raridades)
@@ -91,6 +92,17 @@ end
 
 function Formulas.MultSorte(renascimentos: number): number
 	return 1 + Config.RenascerBonusSorte * renascimentos
+end
+
+-- Sorte final de um lance: vara × renascimentos/bestiário/passe × bônus de tempo × clima.
+function Formulas.Sorte(varaId: string, mult: number, sorteAte: number, clima: string?): number
+	local vara = Varas.PorId[varaId] or Varas.Lista[1]
+	local sorte = vara.Sorte * mult
+	if sorteAte > os.time() then
+		sorte *= 2
+	end
+	local c = if clima then Climas.PorId[clima] else nil
+	return if c then sorte * c.Sorte else sorte
 end
 
 -- CERCADO -------------------------------------------------------------------------

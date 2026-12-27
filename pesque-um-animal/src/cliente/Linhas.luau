@@ -7,11 +7,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local C = ReplicatedStorage:WaitForChild("Compartilhado")
+local Areas = require(C.Areas)
 local Config = require(C.Config)
 local ConstrutorVara = require(C.ConstrutorVara)
 local Peca = require(C.Peca)
 local Varas = require(C.Varas)
+local Camera = require(script.Parent.Camera)
 local Fx = require(script.Parent.Fx)
+local Ondas = require(script.Parent.Ondas)
 local Sons = require(script.Parent.Sons)
 
 local V3, CF, ANG, rad = Vector3.new, CFrame.new, CFrame.Angles, math.rad
@@ -27,16 +30,38 @@ local function criarBoia()
 		o.Solda = raiz
 		return Peca.Nova(forma, tam, cf, cor, o)
 	end
-	por("elip", V3(1.9, 1.9, 1.9), CF(0, 0.1, 0), "#F2503F")
-	por("elip", V3(2, 1.2, 2), CF(0, -0.42, 0), "#FFFFFF")
-	por("cil", V3(1.98, 0.2, 1.98), CF(0, 0.02, 0), "#3A2414")
-	por("cil", V3(0.28, 1.1, 0.28), CF(0, 1.4, 0), "#FFE27A")
-	por("bola", V3(0.5, 0.5, 0.5), CF(0, 2, 0), "#F2503F")
+	por("cil", V3(1.5, 0.5, 1.5), CF(0, 1.05, 0), "#FF6A55")
+	por("cil", V3(2.1, 0.9, 2.1), CF(0, 0.42, 0), "#F2373B")
+	por("cil", V3(2.2, 0.24, 2.2), CF(0, -0.05, 0), "#3A1418")
+	por("cil", V3(2.1, 0.8, 2.1), CF(0, -0.5, 0), "#FFFFFF")
+	por("cil", V3(1.4, 0.5, 1.4), CF(0, -1.05, 0), "#DCE6F2")
+	por("bloco", V3(0.3, 1.1, 0.3), CF(0, 1.7, 0), "#FFD23F")
+	por("bloco", V3(0.62, 0.62, 0.62), CF(0, 2.4, 0) * ANG(0, rad(45), 0), "#FF4A3D", { Mat = Enum.Material.Neon })
 	local topo = Instance.new("Attachment")
 	topo.Name = "Topo"
-	topo.Position = V3(0, 2.1, 0)
+	topo.Position = V3(0, 2.6, 0)
 	topo.Parent = raiz
-	return m, raiz, topo
+	-- rastro colorido enquanto voa
+	local pontas = {}
+	for i, y in { 1.1, -1.1 } do
+		local a = Instance.new("Attachment")
+		a.Name = "Rastro" .. i
+		a.Position = V3(0, y, 0)
+		a.Parent = raiz
+		pontas[i] = a
+	end
+	local rastro = Instance.new("Trail")
+	rastro.Name = "Rastro"
+	rastro.Attachment0, rastro.Attachment1 = pontas[1], pontas[2]
+	rastro.Lifetime = 0.5
+	rastro.LightEmission = 0.7
+	rastro.LightInfluence = 0
+	rastro.FaceCamera = true
+	rastro.Transparency = NumberSequence.new(0.15, 1)
+	rastro.WidthScale = NumberSequence.new(1, 0.1)
+	rastro.Enabled = false
+	rastro.Parent = raiz
+	return m, raiz, topo, rastro
 end
 
 local function largarVara(e)
@@ -88,10 +113,10 @@ local function criar(jogador: Player)
 	if estados[jogador] then
 		return
 	end
-	local boia, raizBoia, topo = criarBoia()
+	local boia, raizBoia, topo, rastro = criarBoia()
 	local fio = Instance.new("Beam")
 	fio.Name = "Fio"
-	fio.Width0, fio.Width1 = 0.07, 0.07
+	fio.Width0, fio.Width1 = 0.09, 0.09
 	fio.Color = ColorSequence.new(Color3.fromRGB(245, 250, 255))
 	fio.Transparency = NumberSequence.new(0.15)
 	fio.LightEmission = 0.3
@@ -100,7 +125,7 @@ local function criar(jogador: Player)
 	fio.Enabled = false
 	fio.Attachment1 = topo
 	fio.Parent = boia
-	local e = { Jogador = jogador, Boia = raizBoia, Modelo = boia, Topo = topo, Fio = fio, Conexoes = {} }
+	local e = { Jogador = jogador, Boia = raizBoia, Modelo = boia, Topo = topo, Fio = fio, Rastro = rastro, Conexoes = {} }
 	estados[jogador] = e
 	local function ligar(sinal, fn)
 		table.insert(e.Conexoes, sinal:Connect(fn))
@@ -172,6 +197,21 @@ function Linhas.NaMao(jogador: Player): boolean
 	return e ~= nil and e.NaMao == true
 end
 
+-- A boia bate na água: quanto mais longe o lance, maior o estrago.
+local function mergulho(pos: Vector3, e, meu: boolean)
+	local longe = math.clamp((Config.LinhaVermelhaZ - pos.Z) / 1200, 0, 1)
+	local k = 1.2 + longe * 1.1
+	Fx.Respingo(pos, k)
+	Sons.Tocar("agua", { Em = e.Boia, Vol = if meu then 1 else 0.6 })
+	if meu then
+		local cor = Areas.NaDistancia(math.max(Config.LinhaVermelhaZ - pos.Z, 0)).Cor
+		Fx.Anel(pos + V3(0, 0.15, 0), 2 * k, 11 * k, 0.8, cor, { Larg = 0.9, N = 24 })
+		Fx.Pedacos(pos, 10, 9 * k, 0.8, { cor, "#FFFFFF" }, { Forma = "bloco", Tempo = 1 })
+		Camera.Tremer(0.35 + longe * 0.5, 0.35)
+		Sons.Tocar("aguaGrande", { Vol = 0.35 + longe * 0.4, Tom = 1.5 - longe * 0.4 })
+	end
+end
+
 local ATRASO = 0.18 -- a boia só sai quando o braço chega na frente
 
 local function passo()
@@ -185,7 +225,7 @@ local function passo()
 			local ocupado = jogador:GetAttribute("Carregando") ~= nil or jogador:GetAttribute("Treinando") ~= nil
 			posicionarVara(e, fase ~= nil or (raiz.Position.Z < Config.PraiaFimZ + 5 and not ocupado))
 		end
-		local ver = false
+		local ver, voando = false, false
 		if fase and e.Ate and raiz and e.Ponta then
 			local ponta = e.Ponta.WorldPosition
 			local meu = jogador == eu
@@ -207,19 +247,28 @@ local function passo()
 						local alto = math.min(6 + d * 0.14, 95)
 						local p = e.De:Lerp(e.Ate, s) + V3(0, 4 * alto * s * (1 - s), 0)
 						e.Boia.CFrame = CF(p) * ANG(s * 14, 0, 0)
+						voando = true
+						local area = Areas.NaDistancia(math.max(Config.LinhaVermelhaZ - p.Z, 0))
+						if e.Area ~= area then
+							e.Area = area
+							e.Rastro.Color = ColorSequence.new(Color3.new(1, 1, 1), area.Cor)
+						end
 					else
+						local nivel = V3(e.Ate.X, Ondas.Altura(e.Ate.X, e.Ate.Z), e.Ate.Z)
 						if not e.Caiu then
 							e.Caiu = true
 							if (e.Ate - cam).Magnitude < 260 then
-								Fx.Respingo(e.Ate, 1.3)
-								Sons.Tocar("agua", { Em = e.Boia, Vol = if meu then 1 else 0.6 })
+								mergulho(nivel, e, meu)
 							end
 						end
-						local y = math.sin(agora * 2.4) * 0.18
+						local y = math.sin(agora * 2.4) * 0.14
 						if fase == "mordeu" then
-							y = -1.1 + math.sin(agora * 26) * 0.5
+							y = -1.2 + math.sin(agora * 26) * 0.5
+						elseif meu and agora > (e.Onda or 0) then
+							e.Onda = agora + 1.1
+							Fx.Anel(nivel + V3(0, 0.12, 0), 1.3, 4.6, 1, "#FFFFFF", { Larg = 0.3, Alt = 0.1, Transp = 0.45, N = 12, Mat = Enum.Material.SmoothPlastic })
 						end
-						e.Boia.CFrame = CF(e.Ate + V3(0, y + 0.3, 0)) * ANG(math.sin(agora * 1.7) * 0.12, 0, math.cos(agora * 2.1) * 0.12)
+						e.Boia.CFrame = CF(nivel + V3(0, y + 0.35, 0)) * ANG(math.sin(agora * 1.7) * 0.12, 0, math.cos(agora * 2.1) * 0.12)
 					end
 					ver = true
 				end
@@ -232,6 +281,9 @@ local function passo()
 			e.Fio.CurveSize1 = -folga
 			e.Ponta.WorldCFrame = CFrame.lookAt(ponta, ponta - V3(0, 1, 0), V3(0, 0, 1)) * ANG(0, rad(90), 0)
 			e.Topo.WorldCFrame = CFrame.lookAt(e.Topo.WorldPosition, e.Topo.WorldPosition - V3(0, 1, 0), V3(0, 0, 1)) * ANG(0, rad(90), 0)
+		end
+		if voando ~= e.Rastro.Enabled then
+			e.Rastro.Enabled = voando
 		end
 		if ver ~= e.Visivel then
 			e.Visivel = ver

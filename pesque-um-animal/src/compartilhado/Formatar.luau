@@ -39,6 +39,15 @@ function Formatar.Dinheiro(n: number): string
 	return "$" .. Formatar.Numero(n)
 end
 
+-- "x1,25", "x80", "x1,2K"
+function Formatar.Multiplicador(n: number): string
+	if n < 100 then
+		local texto = string.format(if n < 10 then "%.2f" else "%.1f", n)
+		return "x" .. virgula(texto)
+	end
+	return "x" .. Formatar.Numero(n)
+end
+
 -- "1 em 1.200.000" fica mais impactante por extenso; acima de 10 milhões abrevia.
 function Formatar.Chance(n: number): string
 	n = math.floor(n + 0.5)

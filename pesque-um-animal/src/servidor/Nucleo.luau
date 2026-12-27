@@ -105,17 +105,8 @@ end
 
 -- Sorte final de um lance.
 function Nucleo.Sorte(s): number
-	local d = s.Dados
-	local vara = Varas.PorId[d.Vara] or Varas.Lista[1]
-	local sorte = vara.Sorte * s.MultSorte
-	if d.SorteAte > os.time() then
-		sorte *= 2
-	end
 	local clima = Nucleo.ClimaAtual()
-	if clima then
-		sorte *= clima.Sorte
-	end
-	return sorte
+	return Formulas.Sorte(s.Dados.Vara, s.MultSorte, s.Dados.SorteAte, clima and clima.Id)
 end
 
 -- DINHEIRO -----------------------------------------------------------------------------

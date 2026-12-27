@@ -11,10 +11,12 @@ local C = ReplicatedStorage:WaitForChild("Compartilhado")
 local Animais = require(C.Animais)
 local Areas = require(C.Areas)
 local Config = require(C.Config)
+local Formatar = require(C.Formatar)
 local Formulas = require(C.Formulas)
 local Peca = require(C.Peca)
 local Raridades = require(C.Raridades)
 local Rede = require(C.Rede)
+local Varas = require(C.Varas)
 local Ambiente = require(script.Parent.Ambiente)
 local Avisos = require(script.Parent.Avisos)
 local Camera = require(script.Parent.Camera)
@@ -24,8 +26,10 @@ local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
 local Linhas = require(script.Parent.Linhas)
+local Ondas = require(script.Parent.Ondas)
 local Revelar = require(script.Parent.Revelar)
 local Sons = require(script.Parent.Sons)
+local Voo = require(script.Parent.Voo)
 
 local V3, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
 local Novo, Cor = Kit.Novo, Kit.Cor
@@ -55,7 +59,8 @@ local function pintarBarra(alcance: number)
 			end
 		end
 	end
-	local prox = Hud.ProximaArea(alcance)
+	local d, prox = Estado.Dados, Hud.ProximaArea(alcance)
+	ui.Conta.Text = `🎣 {Varas.PorId[d.Vara].Alcance} m  ×  💪 {Formatar.Numero(Formulas.FatorForca(d.Forca))}  =  {math.floor(alcance)} m`
 	ui.Proxima.Text = if prox then `Treine ou troque de vara para chegar em {prox.Nome} ({prox.Inicio} m)` else "Você alcança o oceano inteiro!"
 end
 
@@ -85,12 +90,16 @@ end
 -- SOMBRA rondando a isca antes de morder ----------------------------------------------------------------
 local function criarSombra(pos: Vector3)
 	local m, raiz = Peca.Modelo("Sombra", CF(pos), Fx.Pasta)
-	local function por(tam, cf)
-		Peca.Nova("elip", tam, cf, "#0B2233", { Transp = 0.45, Pai = m, Solda = raiz })
+	local function por(sx: number, sz: number, cf: CFrame)
+		Peca.Nova("bloco", V3(sx, 0.08, sz), cf, "#06182A", { Transp = 0.35, Pai = m, Solda = raiz })
 	end
-	por(V3(2.6, 0.3, 6.4), CF())
-	por(V3(3.4, 0.3, 1.6), CF(0, 0, -0.6))
-	por(V3(2.6, 0.3, 1.4), CF(0, 0, 3.6))
+	por(1.6, 6.6, CF())
+	por(2.8, 4.6, CF(0, 0.01, -0.3))
+	por(3.8, 2.4, CF(0, 0.02, -0.6))
+	por(5.6, 0.9, CF(0, 0.01, -0.2)) -- nadadeiras
+	por(0.9, 1.6, CF(0, 0, 3.8))
+	por(1.1, 2.4, CF(0.8, 0.01, 4.9) * ANG(0, 0.6, 0))
+	por(1.1, 2.4, CF(-0.8, 0.02, 4.9) * ANG(0, -0.6, 0))
 	local inicio = os.clock()
 	local passo
 	passo = RunService.RenderStepped:Connect(function()
@@ -99,9 +108,10 @@ local function criarSombra(pos: Vector3)
 			return
 		end
 		local t = os.clock() - inicio
-		local r = math.max(1.2, 13 - t * 3)
+		local r = math.max(1.4, 15 - t * 4)
 		local a = t * 1.7
-		raiz.CFrame = CF(pos + V3(math.sin(a) * r, -0.9, math.cos(a) * r)) * ANG(0, a - math.pi / 2, math.sin(t * 8) * 0.05)
+		local x, z = pos.X + math.sin(a) * r, pos.Z + math.cos(a) * r
+		raiz.CFrame = CF(x, Ondas.Altura(x, z) + 0.1, z) * ANG(0, a - math.pi / 2 + math.sin(t * 7) * 0.12, 0)
 	end)
 	return m
 end
@@ -121,6 +131,8 @@ local function limparLance()
 		lance.Sombra:Destroy()
 	end
 	lance = nil
+	Voo.Esconder()
+	Ondas.Calmar(nil)
 end
 
 local function terminar(rapido: boolean?)
@@ -150,6 +162,7 @@ local function puxar()
 	if meu.Sombra then
 		meu.Sombra:Destroy()
 	end
+	Voo.Esconder()
 	fase("revelando")
 	if Raridades.PorId[Animais.PorId[r.Animal].Raridade].Ordem >= 5 then
 		Hud.Visivel(false)
@@ -178,6 +191,7 @@ local function lancar(barra: number)
 	travar(true)
 	Corpo.Mira = nil
 	Sons.Tocar("lancar")
+	Voo.Soltar(barra)
 	local ok, r = Rede.Pedir("Lancar", barra)
 	if not ok then
 		Avisos.Mostrar(r, "erro")
@@ -187,7 +201,8 @@ local function lancar(barra: number)
 	local meu = { Id = r.Id, Distancia = r.Distancia, Area = r.Area, Fim = os.clock() + r.Voo }
 	lance = meu
 	fase("voando")
-	ui.Espera.Texto.Text = ""
+	local dados = Estado.Dados
+	Voo.Comecar({ Distancia = r.Distancia, Voo = r.Voo, Barra = barra, Sorte = Formulas.Sorte(dados.Vara, dados.MultSorte or 1, dados.SorteAte or 0, workspace:GetAttribute("Clima")) })
 
 	-- a câmera corre atrás da isca
 	Camera.Tomar()
@@ -200,27 +215,47 @@ local function lancar(barra: number)
 		if not b or os.clock() - inicio < 0.3 then
 			return CFrame.lookAt(origem + V3(5, 6, 14), origem + V3(0, 3, -12))
 		end
-		local d = Config.LinhaVermelhaZ - b.Z
-		local a = Areas.NaDistancia(math.max(d, 0))
-		if a.Id ~= areaVista then
-			areaVista = a.Id
-			Ambiente.Area(a.Id)
-			Avisos.Area(a)
-		end
+		local agua = V3(b.X, Config.NivelAgua, b.Z)
 		if Linhas.Caiu(eu) then
-			return CFrame.lookAt(b * V3(1, 0, 1) + V3(4.5, Config.NivelAgua + 7, 15), b * V3(1, 0, 1) + V3(0, Config.NivelAgua + 1.5, 0))
+			return CFrame.lookAt(agua + V3(4.5, 8, 15), agua + V3(0, 1.5, 0))
 		end
+		local d = math.max(Config.LinhaVermelhaZ - b.Z, 0)
+		local a = Areas.NaDistancia(d)
+		if a ~= areaVista then
+			if areaVista then -- atravessou um portal
+				Fx.Anel(b, 2, 17, 0.55, a.Cor, { Giro = ANG(math.pi / 2, 0, 0), Larg = 1.2, N = 24 })
+			end
+			areaVista = a
+			Ambiente.Area(a.Id)
+		end
+		Voo.Passo(math.min(d, r.Distancia), a)
 		return CFrame.lookAt(b + V3(3, 6 + d * 0.012, 19), b + V3(0, -1, -8))
 	end, 6.5, 74)
+	Camera.Campo(96, 0.3)
+	task.delay(0.35, function()
+		if lance == meu and Pescaria.Fase == "voando" then
+			Camera.Campo(78, 0.7)
+		end
+	end)
 
 	task.wait(r.Voo)
 	if lance ~= meu or Pescaria.Fase ~= "voando" then
 		return
 	end
 	fase("esperando")
-	ui.Espera.Texto.Text = `{math.floor(r.Distancia)} m · esperando morder...`
+	Voo.Caiu(r.Distancia, Areas.PorId[r.Area])
 	Camera.Campo(66, 0.6)
-	meu.Sombra = criarSombra(V3(r.X, Config.NivelAgua, Config.LinhaVermelhaZ - r.Distancia))
+	local onde = V3(r.X, Config.NivelAgua, Config.LinhaVermelhaZ - r.Distancia)
+	Ondas.Calmar(onde, 15)
+	meu.Sombra = criarSombra(onde)
+	task.spawn(function() -- reticências vivas
+		local n = 0
+		while lance == meu and Pescaria.Fase == "esperando" do
+			ui.Espera.Texto.Text = "Esperando morder" .. string.rep(".", n % 4)
+			n += 1
+			task.wait(0.35)
+		end
+	end)
 end
 
 local function mordeu(d)
@@ -302,7 +337,7 @@ end
 local function vestirAuto()
 	for _, b in { ui.Auto, ui.AutoHud } do
 		b.BackgroundColor3 = if Pescaria.Auto then Cor.Verde else Cor.Cinza
-		b.Nome.Text = if Pescaria.Auto then "Parar" else "Auto"
+		b.Rotulo.Text = if Pescaria.Auto then "Parar" else "Auto"
 	end
 	ui.Auto.Visible = Pescaria.Auto
 	ui.AutoHud.Visible = not Pescaria.Auto and Pescaria.PodeAuto()
@@ -344,12 +379,13 @@ end
 -- MONTAGEM -----------------------------------------------------------------------------------------------------------
 local function montar()
 	-- barra de força
-	ui.Mira = Novo("Frame", { Name = "Mira", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -128), Size = UDim2.fromOffset(640, 150), BackgroundTransparency = 1, Visible = false, Parent = Kit.Topo })
-	ui.Metros = Kit.Texto({ Nome = "Metros", Texto = "", Max = 44, Esp = 4, Tam = UDim2.new(1, 0, 0, 54), Pai = ui.Mira })
-	local caixa = Kit.Caixa({ Nome = "Barra", Tam = UDim2.new(1, 0, 0, 52), Pos = UDim2.fromOffset(0, 58), Cor = Cor.Noite, Canto = 18, Esp = 5, Pai = ui.Mira })
-	ui.Faixas = Novo("CanvasGroup", { Name = "Faixas", Size = UDim2.new(1, -12, 1, -12), Position = UDim2.fromOffset(6, 6), BackgroundTransparency = 1, Parent = caixa }, { Kit.Canto(12) })
+	ui.Mira = Novo("Frame", { Name = "Mira", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -112), Size = UDim2.fromOffset(660, 184), BackgroundTransparency = 1, Visible = false, Parent = Kit.Topo })
+	ui.Metros = Kit.Texto({ Nome = "Metros", Texto = "", Max = 52, Ital = true, Esp = 5, Tam = UDim2.new(1, 0, 0, 58), Pai = ui.Mira })
+	local caixa = Kit.Caixa({ Nome = "Barra", Tam = UDim2.new(1, 0, 0, 54), Pos = UDim2.fromOffset(0, 62), Cor = Cor.Noite, Canto = 10, Esp = 5, Pai = ui.Mira })
+	ui.Faixas = Novo("CanvasGroup", { Name = "Faixas", Size = UDim2.new(1, -12, 1, -12), Position = UDim2.fromOffset(6, 6), BackgroundTransparency = 1, Parent = caixa }, { Kit.Canto(6) })
 	ui.Marca = Kit.Caixa({ Nome = "Marca", Tam = UDim2.new(0, 14, 1, 22), Pos = UDim2.fromScale(0, 0.5), Ancora = Vector2.new(0.5, 0.5), Cor = Cor.Branco, Canto = 7, Esp = 4, Z = 3, Pai = caixa })
-	ui.Proxima = Kit.Texto({ Nome = "Proxima", Texto = "", Max = 21, Tam = UDim2.new(1, 0, 0, 28), Pos = UDim2.fromOffset(0, 118), Pai = ui.Mira })
+	ui.Conta = Kit.Texto({ Nome = "Conta", Texto = "", Max = 26, Esp = 3.5, Tam = UDim2.new(1, 0, 0, 32), Pos = UDim2.fromOffset(0, 124), Pai = ui.Mira })
+	ui.Proxima = Kit.Texto({ Nome = "Proxima", Texto = "", Max = 20, Esp = 2.5, Tam = UDim2.new(1, 0, 0, 26), Pos = UDim2.fromOffset(0, 157), Pai = ui.Mira })
 
 	-- espera
 	ui.Espera = Novo("Frame", { Name = "Espera", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.fromOffset(460, 110), BackgroundTransparency = 1, Visible = false, Parent = Kit.Topo })
@@ -373,10 +409,11 @@ local function montar()
 
 	-- botão da pesca automática: um no painel normal, outro durante a pescaria
 	local function auto(pai, pos)
-		local b = Kit.Botao({ Nome = "Auto", Icone = "🤖", Cor = Cor.Cinza, Tam = UDim2.fromOffset(78, 78), Pos = pos, Ancora = Vector2.new(0, 1), Max = 36, Canto = 18, Z = 5, Pai = pai, Ao = Pescaria.AlternarAuto })
-		b.Rotulo.Size = UDim2.fromScale(0.8, 0.56)
-		b.Rotulo.Position = UDim2.fromScale(0.1, 0.08)
-		Kit.Texto({ Nome = "Nome", Texto = "Auto", Max = 18, Esp = 2, Tam = UDim2.new(1, 0, 0.3, 0), Pos = UDim2.fromScale(0, 0.66), Z = 5, Pai = b })
+		local b = Kit.Botao({ Nome = "Auto", Texto = "Auto", Cor = Cor.Cinza, Tam = UDim2.fromOffset(74, 74), Pos = pos, Ancora = Vector2.new(0, 1), Max = 18, Esp = 4, Z = 5, Pai = pai, Ao = Pescaria.AlternarAuto })
+		b.Rotulo.Size = UDim2.new(1, 8, 0, 22)
+		b.Rotulo.Position = UDim2.new(0, -4, 1, -22)
+		b.Rotulo.ZIndex = 6
+		Kit.Icone("robo", { Tam = UDim2.fromOffset(62, 62), Pos = UDim2.new(0.5, 0, 0, -6), Ancora = Vector2.new(0.5, 0), Z = 5, Pai = b })
 		return b
 	end
 	ui.AutoHud = auto(Kit.Principal, UDim2.new(0.5, 194, 1, -21))
@@ -391,6 +428,7 @@ end
 
 function Pescaria.Iniciar()
 	montar()
+	Voo.Iniciar()
 	Rede.Ouvir("Mordeu", mordeu)
 	Rede.Ouvir("Escapou", function(d)
 		if lance and d.Id == lance.Id then
