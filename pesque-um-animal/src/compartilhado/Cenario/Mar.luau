@@ -4,6 +4,7 @@
 -- Tudo que boia tem a linha d'água em y = 0.
 local Malha = require(script.Parent.Parent.Malha)
 local Obra = require(script.Parent.Obra)
+local Mare = require(script.Parent.Mare)
 local Tinta = Malha.Tinta
 
 local vec, cross, dot, mag, unit = vector.create, vector.cross, vector.dot, vector.magnitude, vector.normalize
@@ -1032,6 +1033,91 @@ function T.castelogelo(o)
 	o:De("Neon"):Recorte(Em(22.8, 5.5, 0, 0, 90, 0), { { -4.5, -5.5 }, { 4.5, -5.5 }, { 4.5, 2.6 }, { 2.8, 5 }, { 0, 6 }, { -2.8, 5 }, { -4.5, 2.6 } }, 0.4, cor("#6FE0FF"))
 	for i = -4, 4 do
 		o:De("Ice"):Cone(vec(23.4, 10.6 - abs(i) * 0.7, i), -Y, 0.4, 2 + (i % 3), g0, azul, 5)
+	end
+end
+
+-- ROCHEDO do mar aberto: pedras em camadas, cracas e algas na linha d'água. Cabe em ±5 nos três eixos. Paleta: clara, escura ----------------
+function T.rochedo(o, v)
+	local R = o.R
+	local c, e = o:Cor(1, "#D6DEEA"), o:Cor(2, "#A9B6C8")
+	local giro = v * 2.1
+	for i, q in { { 0, 0, 0, 3.9, 4.6, 3.7 }, { 1.9, -2.2, 1.3, 2.7, 2.6, 2.5 }, { -2, -1.8, -1.2, 2.5, 3, 2.4 }, { 0.8, -2.8, -2.4, 2.4, 1.9, 2.1 }, { -1.4, 1.4, 1.2, 1.9, 2.4, 1.8 } } do
+		local x, z = q[1] * cos(giro) - q[3] * sin(giro), q[1] * sin(giro) + q[3] * cos(giro)
+		o:Rocha("Slate", vec(x, q[2], z), q[4], q[5], q[6], if i % 2 == 1 then c else mistura(c, e, 0.6), nil, 0.17)
+	end
+	-- degraus de pedra lascada em volta
+	local m = o:De("Slate")
+	for i = 1, o:N(12, 5) do
+		local a = i * 2.399963 + v
+		local y = -2.6 + (i % 6) * 1.15
+		local r = 3.7 - max(0, y) * 0.42
+		m:Talha(Malha.Cantos(No(Em(0, y, 0, 0, math.deg(a), 0), 0, 0, r, R() * 14 - 7, R() * 20 - 10, R() * 16 - 8), 1.6 + R() * 1.4, 0.6 + R() * 0.6, 1.3 + R(), 0.2, R), 0.14, varia(if i % 3 == 0 then e else c, R(), R(), 0.12))
+	end
+	-- cracas e alga na altura da água
+	for i = 1, o:N(16, 4) do
+		local a = i * 2.399963
+		local p = vec(sin(a) * 3.95, -0.5 + R() * 1.1, cos(a) * 3.75)
+		m:Cone(p, unit(vec(sin(a), 0.3, cos(a))), 0.22 + R() * 0.14, 0.34, cor("#F4F1E6"), cor("#C9C2B4"), 6)
+	end
+	for i = 1, o:N(9, 3) do
+		local a = i * 2.05 + 0.4
+		local f = vec(sin(a), 0, cos(a))
+		o:De("Grass"):Lasca(f * 3.7 + Y * (0.2 + R() * 0.4), unit(f * 0.35 - Y), f, 1.8 + R() * 1.4, 0.5, 0.12, 0.25, cor("#3F7F4A"), cor("#6FB45A"), true)
+	end
+end
+
+-- LADRILHO DE MAR: ondas facetadas que se emendam com o ladrilho vizinho. 43 em X, 36 em Z (o cliente estica).
+-- Variante 1 = água; 2 = película clara que corre por cima, no sentido contrário. Tingido com a cor da área -------------------
+function T.mar(o, v)
+	local R = o.R
+	local nx, nz = o:N(13, 8), o:N(11, 7)
+	local L, F = Mare.Largura, 36
+	local m = o:De(if v == 2 then "T_Glass0.62" else "T_SmoothPlastic")
+	local g = {}
+	local torto = {}
+	for i = 0, nx - 1 do
+		torto[i] = {}
+		for j = 0, nz - 1 do
+			torto[i][j] = { (R() - 0.5) * 0.62 / nx, (R() - 0.5) * 0.62 / nz }
+		end
+	end
+	for i = 0, nx do
+		g[i] = {}
+		for j = 0, nz do
+			local t = torto[i % nx][j % nz]
+			local u, w = i / nx + t[1], j / nz + t[2]
+			g[i][j] = vec((u - 0.5) * L, Mare.Altura(u, w, v) * Mare.Alto, (w - 0.5) * F)
+		end
+	end
+	local sol = unit(vec(0.5, 0.35, 0.8))
+	local espuma = v ~= 2 and o.Q >= 2 and o:De("SmoothPlastic")
+	local function face(a, b, c)
+		local n = unit(cross(b - a, c - a))
+		local h = (a.y + b.y + c.y) / 3 / Mare.Alto
+		local k = 0.74 + 0.17 * h + 0.5 * max(0, dot(n, sol) - 0.35) + (R() - 0.5) * 0.12
+		m:Tri(a, b, c, tom(cor("#FFFFFF"), max(-0.45, min(0, k - 1))))
+		if espuma and h > 0.6 and R() < 0.75 then
+			-- crista: caco de espuma um pouco menor que a face
+			local meio = (a + b + c) / 3
+			local sobe = n * 0.05
+			for k = 1, 2 do -- riscos finos, um atrás do outro
+				local s = (0.5 + R() * 0.3) / k
+				local p = meio + (b - meio) * (0.35 - 0.4 * (k - 1)) + sobe
+				espuma:Tri(p + (a - meio) * s, p + (b - meio) * 0.16, p + (c - meio) * s, cor("#FFFFFF"))
+			end
+		end
+	end
+	for i = 0, nx - 1 do
+		for j = 0, nz - 1 do
+			local a, b, c, d = g[i][j], g[i][j + 1], g[i + 1][j + 1], g[i + 1][j]
+			if (i + j) % 2 == 0 then
+				face(a, b, c)
+				face(a, c, d)
+			else
+				face(a, b, d)
+				face(b, c, d)
+			end
+		end
 	end
 end
 

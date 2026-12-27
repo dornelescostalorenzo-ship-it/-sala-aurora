@@ -18,6 +18,7 @@ local Avisos = require(script.Avisos)
 local Hud = require(script.Hud)
 local Fazenda = require(script.Fazenda)
 local Ambiente = require(script.Ambiente)
+local Cenario = require(script.Cenario)
 local Linhas = require(script.Linhas)
 local Corpo = require(script.Corpo)
 local Pescaria = require(script.Pescaria)
@@ -38,6 +39,7 @@ Kit.Texto({ Texto = Config.NomeDoJogo, Max = 90, Esp = 7, Cor = Color3.fromRGB(2
 local situacao = Kit.Texto({ Texto = "Alimentando os bichos...", Max = 30, Tam = UDim2.fromScale(0.7, 0.07), Pos = UDim2.fromScale(0.5, 0.58), Ancora = Vector2.new(0.5, 0.5), Z = 101, Pai = cortina })
 
 Hud.Iniciar()
+Cenario.Iniciar()
 Ambiente.Iniciar()
 Linhas.Iniciar()
 Corpo.Iniciar()
@@ -49,6 +51,7 @@ Pescaria.Iniciar()
 Contexto.Iniciar()
 Vizinhos.Iniciar()
 Guia.Iniciar()
+Cenario.Comecar()
 
 Rede.Ouvir("Aviso", function(d)
 	Avisos.Mostrar(d.Texto, d.Tipo)
@@ -70,7 +73,16 @@ end
 if not eu.Character then
 	eu.CharacterAdded:Wait()
 end
-task.wait(0.4)
+-- a cortina só sobe com a vizinhança montada (ou depois de alguns segundos); enquanto isso a Fábrica trabalha mais
+local fim = os.clock() + 9
+Fabrica.Folga = 5
+repeat
+	task.wait(0.1)
+	local k = Cenario.Progresso(110)
+	situacao.Text = `Montando a fazenda... {math.floor(k * 100)}%`
+until k >= 0.99 or os.clock() > fim
+Fabrica.Folga = 1
+task.wait(0.2)
 Kit.Anima(cortina, 0.5, { BackgroundTransparency = 1 })
 for _, t in cortina:GetChildren() do
 	if t:IsA("TextLabel") then

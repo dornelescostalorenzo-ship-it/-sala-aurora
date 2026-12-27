@@ -6,7 +6,7 @@
 local Obra = require(script.Obra)
 
 local Cenario = { Tipos = {} }
-for _, nome in { "Plantas", "Rochas", "Fazenda", "Praia", "Mar" } do
+for _, nome in { "Plantas", "Rochas", "Fazenda", "Praia", "Mar", "Fundo" } do
 	for tipo, fn in require(script[nome]) do
 		Cenario.Tipos[tipo] = fn
 	end

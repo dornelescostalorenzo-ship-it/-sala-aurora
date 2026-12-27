@@ -21,6 +21,7 @@ local Raridades = require(C.Raridades)
 local Treinos = require(C.Treinos)
 local Animador = require(script.Parent.Animador)
 local Estado = require(script.Parent.Estado)
+local Cenario = require(script.Parent.Cenario)
 local Kit = require(script.Parent.Kit)
 
 local V3, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
@@ -152,18 +153,33 @@ local function vestirVagas(base)
 	local n = base.Modelo:GetAttribute("Vagas") or 0
 	for _, v in base.Vagas:GetChildren() do
 		local livre = (v:GetAttribute("Indice") or 99) <= n
-		v.Transparency = if livre then 0 else 0.82
-		local borda = v:FindFirstChild("Borda")
-		if borda then
-			borda.Transparency = if livre then 0 else 0.88
+		local malha = v:FindFirstChild("Malha") ~= nil -- a caminha de palha esconde o ladrilho
+		v.Transparency = if not livre then 0.82 elseif malha then 1 else 0
+		for _, p in v:GetChildren() do
+			if p:IsA("MeshPart") then
+				p.Transparency = if livre then 0 else 1
+			elseif p.Name == "Borda" then
+				p.Transparency = if not livre then 0.88 elseif malha then 1 else 0
+			end
 		end
 	end
 end
 
--- a cerca muda de cor a cada dois níveis: madeira, branca, azul, roxa, ouro e diamante
+-- a cerca muda de cor a cada dois níveis: madeira, branca, azul, roxa, ouro e diamante { ripa, poste, material das malhas }
 local CERCAS = {
-	{ "#B5672E", "#5A3826" }, { "#FFF7EA", "#E8503F" }, { "#3FC8F5", "#1F62C9" }, { "#B66CFF", "#5A2BB0" }, { "#FFD23F", "#C77E12" }, { "#7DF3FF", "#FFFFFF" },
+	{ "#C27A3E", "#6E4630", "WoodPlanks" }, { "#FFF7EA", "#E8503F", "WoodPlanks" }, { "#3FC8F5", "#1F62C9", "WoodPlanks" },
+	{ "#B66CFF", "#5A2BB0", "Marble" }, { "#FFD23F", "#C77E12", "Foil" }, { "#9DF3FF", "#FFFFFF", "Ice" },
 }
+local function pintarCerca(base, p: BasePart)
+	local c = CERCAS[base.Grau or 1]
+	if p.Name == "Mourao" then
+		p.Color = Color3.fromHex(c[2])
+		p.Material = if p:IsA("MeshPart") then (if c[3] == "WoodPlanks" then Enum.Material.Wood else (Enum.Material :: any)[c[3]]) else Enum.Material.SmoothPlastic
+	elseif p.Name == "Cerca" or p.Name == "CercaX" then
+		p.Color = if p.Name == "CercaX" then Color3.fromHex(c[1]):Lerp(Color3.fromHex(c[2]), 0.12) else Color3.fromHex(c[1])
+		p.Material = if p:IsA("MeshPart") then (Enum.Material :: any)[c[3]] else Enum.Material.SmoothPlastic
+	end
+end
 local function vestirCerca(base)
 	local n = base.Modelo:GetAttribute("Vagas") or 0
 	local nivel = math.max(1, (n - Config.VagasIniciais) // Config.VagasPorNivel + 1)
@@ -172,11 +188,12 @@ local function vestirCerca(base)
 		return
 	end
 	base.Grau = grau
-	local ripa, poste = Color3.fromHex(CERCAS[grau][1]), Color3.fromHex(CERCAS[grau][2])
+	for _, p in base.Ripas do -- os blocos, mesmo os que as malhas tiraram de cena
+		pintarCerca(base, p)
+	end
 	for _, p in base.Modelo.Cercas:GetDescendants() do
-		if p:IsA("BasePart") then
-			p.Color = if p.Name == "Mourao" then poste elseif p.Name == "CercaX" then ripa:Lerp(poste, 0.12) else ripa
-			p.Material = if grau == #CERCAS and p.Name ~= "Mourao" then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		if p:IsA("MeshPart") then
+			pintarCerca(base, p)
 		end
 	end
 end
@@ -474,8 +491,13 @@ function Fazenda.Iniciar()
 		if not modelo then
 			continue
 		end
-		local base = { Num = i, Modelo = modelo, Nucleo = modelo:WaitForChild("Nucleo"), Vagas = modelo:WaitForChild("Vagas"), Campo = modelo:WaitForChild("CampoDeForca"), Bichos = {}, Trancada = false }
+		local base = { Num = i, Modelo = modelo, Nucleo = modelo:WaitForChild("Nucleo"), Vagas = modelo:WaitForChild("Vagas"), Campo = modelo:WaitForChild("CampoDeForca"), Bichos = {}, Ripas = {}, Trancada = false }
 		bases[i] = base
+		for _, p in modelo:WaitForChild("Cercas"):GetDescendants() do
+			if p:IsA("BasePart") then
+				table.insert(base.Ripas, p)
+			end
+		end
 		local bichos = modelo:WaitForChild("Animais")
 		bichos.ChildAdded:Connect(function(item)
 			novoAnimal(base, item)
@@ -518,6 +540,28 @@ function Fazenda.Iniciar()
 		vestirQuadros(base)
 		prompts(base)
 	end
+	-- malhas que chegam ou voltam: cerca na cor do nível, vaga no estado certo
+	local function daCerca(p: BasePart, grupo: Instance)
+		local modelo = grupo:FindFirstAncestorWhichIsA("Model")
+		local base = modelo and bases[modelo:GetAttribute("Numero") or 0]
+		if base then
+			pintarCerca(base, p)
+		end
+	end
+	Cenario.Tintas.Cerca, Cenario.Tintas.Mourao = daCerca, daCerca
+	local sujas = {}
+	Cenario.Ouvir(function(grupo)
+		if grupo:GetAttribute("Indice") and grupo.Parent and grupo.Parent.Name == "Vagas" then
+			local base = bases[(grupo.Parent.Parent :: Instance):GetAttribute("Numero") or 0]
+			if base and not sujas[base] then
+				sujas[base] = true
+				task.defer(function()
+					sujas[base] = nil
+					vestirVagas(base)
+				end)
+			end
+		end
+	end)
 	task.spawn(vendedores)
 	eu:GetAttributeChangedSignal("Carregando"):Connect(function()
 		for _, base in bases do

@@ -19,6 +19,7 @@ local Raridades = require(C.Raridades)
 local Ambiente = require(script.Parent.Ambiente)
 local Animador = require(script.Parent.Animador)
 local Camera = require(script.Parent.Camera)
+local Cenario = require(script.Parent.Cenario)
 local Fx = require(script.Parent.Fx)
 local Kit = require(script.Parent.Kit)
 local Letras = require(script.Parent.Letras)
@@ -37,7 +38,7 @@ Palco.__index = Palco
 -- o chão, a água e os paredões ficam; boias, ilhotas e barquinhos perto da cena somem
 local FICA = {
 	Fundo = true, Agua = true, AguaXadrez = true, Espuma = true, Penhasco = true, Topo = true, Xadrez = true, Franja = true,
-	Cais = true, Letras = true, LinhaVermelha = true, BordaBranca = true, Barreira = true,
+	Cais = true, Letras = true, LinhaVermelha = true, BordaBranca = true, Barreira = true, Paredao = true, Duna = true, Capim = true,
 }
 
 -- o: Animal, Mutacao, Fator, X (posição do jogador na praia)
@@ -55,6 +56,7 @@ function Palco.Novo(o)
 	self.Gui = Kit.Novo("Frame", { Name = "Cena", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = Kit.Efeitos })
 	self.Pos = Instance.new("CFrameValue")
 	self.Pos.Value = CF(self.S - V3(0, 60, 0))
+	Cenario.Segurar(true)
 	self:_esconder()
 	Ondas.Calmar(self.S, 46)
 	self.Relogio = RunService.RenderStepped:Connect(function(dt)
@@ -855,6 +857,7 @@ function Palco:Limpar()
 		e:Destroy()
 	end
 	Ondas.Calmar(nil)
+	Cenario.Segurar(false)
 	for _, d in self.Escondidas do
 		if d:IsA("BasePart") then
 			d.LocalTransparencyModifier = 0

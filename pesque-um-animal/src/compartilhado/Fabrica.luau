@@ -38,10 +38,20 @@ local GUARDADOS = if celular then 130 else 420 -- moldes na memória; passou dis
 local TEMPO = if celular then { 0.009, 0.0045, 0.003 } else { 0.012, 0.006, 0.0045 }
 
 -- MATERIAIS: "Fabric", "Neon", "Glass0.35" (o número é a transparência)... -----------------------------------------
-local TEXTURA = { Fabric = true, Leather = true, Wood = true, WoodPlanks = true, Slate = true, Grass = true, Sand = true, Marble = true, Metal = true, Foil = true, Rock = true, Snow = true, Brick = true, Cobblestone = true, Ice = true }
+local LISOS = { SmoothPlastic = true, Neon = true, Glass = true, ForceField = true }
+local materiais: { [string]: { any } } = {}
 local function material(nome: string): (Enum.Material, number)
-	local base, t = string.match(nome, "^(%a+)([%d%.]*)$")
-	return (Enum.Material :: any)[base or "SmoothPlastic"] or Enum.Material.SmoothPlastic, tonumber(t) or 0
+	local m = materiais[nome]
+	if not m then
+		-- "T_Wood" é madeira modelada quase branca, para ser tingida em cada cópia (ver Fabrica.Clonar)
+		local base, t = string.match(string.gsub(nome, "^T_", ""), "^(%a+)([%d%.]*)$")
+		local ok, mat = pcall(function()
+			return (Enum.Material :: any)[base]
+		end)
+		m = { if ok and mat then mat else Enum.Material.SmoothPlastic, tonumber(t) or 0 }
+		materiais[nome] = m
+	end
+	return m[1], m[2]
 end
 local function vidro(nome: string): boolean
 	return string.sub(nome, 1, 5) == "Glass" and nome ~= "Glass0"
@@ -115,7 +125,7 @@ local function assar(m, lista: { number }?, t0: number, t1: number, o)
 	local vid, nid, cid, uid = {}, {}, {}, {}
 	local branco = o.Branco and em:AddColor(Color3.new(1, 1, 1), 1)
 	local pintar, porLugar = o.Cor, o.PorLugar
-	local uv = o.Uv
+	local uv = o.Uv -- repetições da textura por stud
 	local conta = 0
 	for t = t0, t1 do
 		local k = ((if lista then lista[t] else t) - 1) * 9
@@ -170,7 +180,7 @@ local function assar(m, lista: { number }?, t0: number, t1: number, o)
 				local id = uid[ch]
 				if not id then
 					local p = P[i]
-					id = em:AddUV(if eixo == 1 then Vector2.new(p.z, p.y) * 0.25 elseif eixo == 2 then Vector2.new(p.x, p.z) * 0.25 else Vector2.new(p.x, p.y) * 0.25)
+					id = em:AddUV(if eixo == 1 then Vector2.new(p.z * uv, p.y * uv) elseif eixo == 2 then Vector2.new(p.x * uv, p.z * uv) else Vector2.new(p.x * uv, p.y * uv))
 					uid[ch] = id
 				end
 				tu[j] = id
@@ -269,6 +279,8 @@ local function produzir(p, m, nome: string, o, guardar)
 	end
 	local mat, transp = material(nome)
 	local neon = mat == Enum.Material.Neon
+	local tinge = string.sub(nome, 1, 2) == "T_"
+	local uv = if o.Uv and not LISOS[mat.Name] then (if o.Uv == true then 0.25 else o.Uv) else nil
 	local lotes = {}
 	if neon then
 		for _, g in separarNeon(m, o.Cor) do
@@ -283,7 +295,7 @@ local function produzir(p, m, nome: string, o, guardar)
 				coroutine.yield("espera")
 			end
 			local t1 = math.min(t0 + MAX_TRI - 1, l.N)
-			local em, centro, tam = assar(m, l.Lista, t0, t1, { Branco = neon, Cor = o.Cor, PorLugar = o.PorLugar, Uv = o.Uv and TEXTURA[mat.Name] })
+			local em, centro, tam = assar(m, l.Lista, t0, t1, { Branco = neon, Cor = o.Cor, PorLugar = o.PorLugar, Uv = uv })
 			if not em then
 				p.Erro = "sem memória para mais malhas"
 				return
@@ -308,7 +320,7 @@ local function produzir(p, m, nome: string, o, guardar)
 					peca.Reflectance = o.Reflexo or 0
 					Fabrica.Contas.Pecas += 1
 					Fabrica.Contas.Triangulos += t1 - t0 + 1
-					guardar({ Parte = peca, Pos = V3(centro.x, centro.y, centro.z), Tam = V3(math.max(tam.x, 0.02), math.max(tam.y, 0.02), math.max(tam.z, 0.02)), Tri = t1 - t0 + 1 })
+					guardar({ Parte = peca, Pos = V3(centro.x, centro.y, centro.z), Tam = V3(math.max(tam.x, 0.02), math.max(tam.y, 0.02), math.max(tam.z, 0.02)), Tri = t1 - t0 + 1, Tinge = tinge or nil })
 				else
 					p.Erro = tostring(peca)
 				end
@@ -386,9 +398,11 @@ function Fabrica.Pedir(chave: string, prioridade: number, fazer: (any) -> any, f
 	numero += 1
 	p = { Chave = chave, Pri = prioridade, N = numero, Uso = relogio, Estado = "fila", Fazer = fazer, Ouvintes = {}, Fixo = fixo }
 	pedidos[chave] = p
-	quantos += 1
-	if quantos > GUARDADOS then
-		limpar()
+	if not fixo then
+		quantos += 1
+		if quantos > GUARDADOS then
+			limpar()
+		end
 	end
 	if Fabrica.Modo == "nenhum" then
 		p.Estado = "falhou"
@@ -434,12 +448,16 @@ function Fabrica.Molde(chave: string, prioridade: number, modelar: () -> { [stri
 	end, o and o.Fixo)
 end
 -- clona um molde simples em cf; devolve as peças. ancorar = true para cenário
-function Fabrica.Clonar(molde, cf: CFrame, escala: number, pai: Instance?, ancorar: boolean?): { BasePart }
+-- escala: número ou Vector3. tinta: cor das partes "T_" (as outras já vêm coloridas)
+function Fabrica.Clonar(molde, cf: CFrame, escala: any, pai: Instance?, ancorar: boolean?, tinta: Color3?): { BasePart }
 	local lista = {}
 	for i, d in molde.Pecas do
 		local p = d.Parte:Clone()
 		p.Size = d.Tam * escala
 		p.CFrame = cf * CFrame.new(d.Pos * escala)
+		if tinta and d.Tinge then
+			p.Color = tinta
+		end
 		p.Anchored = ancorar ~= false
 		p.Parent = pai
 		lista[i] = p

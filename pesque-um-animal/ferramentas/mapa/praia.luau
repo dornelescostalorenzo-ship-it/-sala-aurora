@@ -6,6 +6,8 @@ local CFrame, Enum = roblox.CFrame, roblox.Enum
 local V3, CF, ANG, rad = roblox.Vector3.new, CFrame.new, CFrame.Angles, math.rad
 local bloco, cil, dentro, grupo, rnd, tom = P.bloco, P.cil, P.dentro, P.grupo, P.rnd, P.tom
 local NEON = Enum.Material.Neon
+local M = Enum.Material
+local malha, marcado = P.malha, P.marcado
 
 -- peça deitada no chão cujo lado "Front" olha para cima e se lê de frente para o mar
 local function deitada(x, y, z)
@@ -30,20 +32,30 @@ return function(D)
 		-- cais de pedra entre a linha e a água
 		for i = 0, 33 do
 			local x = -168.3 + i * 10.2
-			bloco("Cais", V3(10.2, 11, 6), CF(x, -5.2 + (i % 3 == 1 and 0.12 or 0), -2.4), if i % 2 == 0 then "#D5DAE4" else "#C3CAD8", nil, { Sombra = false })
+			marcado("Cais", function()
+				malha("cais", CF(x, 0.3, -2.4), { V = P.variante(3) })
+				bloco("Cais", V3(10.2, 11, 6), CF(x, -5.2 + (i % 3 == 1 and 0.12 or 0), -2.4), if i % 2 == 0 then "#D5DAE4" else "#C3CAD8", nil, { Sombra = false })
+			end)
 			if i % 4 == 1 then
-				bloco("Mourao", V3(1.7, 3.4, 1.7), CF(x, 1.5, -3.8), "#FFFFFF", nil, { Sombra = false })
-				bloco("MouraoTopo", V3(2.1, 1, 2.1), CF(x, 3.4, -3.8), "#FF4B3E", nil, { Sombra = false })
+				marcado("Mourao", function()
+					malha("cabeco", CF(x, 0.3, -3.6) * P.giro())
+					bloco("Mourao", V3(1.7, 3.4, 1.7), CF(x, 1.5, -3.8), "#FFFFFF", nil, { Sombra = false })
+					bloco("MouraoTopo", V3(2.1, 1, 2.1), CF(x, 3.4, -3.8), "#FF4B3E", nil, { Sombra = false })
+				end)
 			end
 		end
 		for i = 0, 42 do
-			bloco("Espuma", V3(rnd(4, 8), 0.7, rnd(0.8, 2.6)), CF(-168 + i * 8, D.Agua - 0.1, -5.8), "#FFFFFF", nil, { Sombra = false })
+			marcado("Espuma", function()
+				malha("espuma", CF(-168 + i * 8, D.Agua, -6.2), { V = P.variante(3) })
+				bloco("Espuma", V3(rnd(4, 8), 0.7, rnd(0.8, 2.6)), CF(-168 + i * 8, D.Agua - 0.1, -5.8), "#FFFFFF", nil, { Sombra = false })
+			end)
 		end
 
 		-- guarda-sóis de bloco, toalhas e pranchas
 		for i, q in { { -152, 30, "#FF6B5E" }, { -116, 22, "#3FA9F5" }, { 104, 22, "#FFB52E" }, { 138, 28, "#7A5CFF" } } do
-			dentro(grupo("GuardaSol"), function()
+			marcado("GuardaSol", function()
 				local x, z = q[1], q[2]
+				malha("guardasol", CF(x, 0, z), { T = q[3] })
 				bloco("Cabo", V3(0.6, 11, 0.6), CF(x, 5.5, z), "#F2F2F2")
 				for k, l in { { 12, 10 }, { 8.6, 11.3 }, { 5, 12.6 } } do
 					bloco("Lona", V3(l[1], 1.4, l[1]), CF(x, l[2], z), if k % 2 == 1 then q[3] else "#FFFFFF")
@@ -62,15 +74,22 @@ return function(D)
 		end
 		for i, q in { { -98, 26, "#FF6B5E" }, { -94.5, 27, "#3FA9F5" }, { 94, 27, "#FFD23F" } } do
 			local c = CF(q[1], 5.4, q[2]) * ANG(rad(8), rad(12 * i), 0)
-			bloco("Prancha", V3(2.8, 9, 0.7), c, q[3])
-			bloco("Prancha", V3(1.8, 1.6, 0.7), c * CF(0, 5.2, 0), q[3], nil, { Sombra = false })
-			bloco("PranchaFaixa", V3(0.8, 10, 0.8), c, "#FFFFFF", nil, { Sombra = false })
+			marcado("Prancha", function()
+				malha("prancha", CF(q[1], 0, q[2]) * ANG(0, rad(12 * i), 0), { V = i, T = q[3] })
+				bloco("Prancha", V3(2.8, 9, 0.7), c, q[3])
+				bloco("Prancha", V3(1.8, 1.6, 0.7), c * CF(0, 5.2, 0), q[3], nil, { Sombra = false })
+				bloco("PranchaFaixa", V3(0.8, 10, 0.8), c, "#FFFFFF", nil, { Sombra = false })
+			end)
 		end
-		bloco("BolaDePraia", V3(3.4, 2.4, 2.4), CF(-80, 1.8, 26), "#FFFFFF")
-		bloco("BolaDePraia", V3(2.4, 3.4, 2.4), CF(-80, 1.8, 26), "#FF4B5C", nil, { Sombra = false })
-		bloco("BolaDePraia", V3(2.4, 2.4, 3.4), CF(-80, 1.8, 26), "#3FA9F5", nil, { Sombra = false })
-		dentro(grupo("CasteloDeAreia"), function()
+		marcado("BolaDePraia", function()
+			malha("bola", CF(-80, 0, 26))
+			bloco("BolaDePraia", V3(3.4, 2.4, 2.4), CF(-80, 1.8, 26), "#FFFFFF")
+			bloco("BolaDePraia", V3(2.4, 3.4, 2.4), CF(-80, 1.8, 26), "#FF4B5C", nil, { Sombra = false })
+			bloco("BolaDePraia", V3(2.4, 2.4, 3.4), CF(-80, 1.8, 26), "#3FA9F5", nil, { Sombra = false })
+		end)
+		marcado("CasteloDeAreia", function()
 			local x, z = 84, 25
+			malha("castelo", CF(x, 0, z))
 			bloco("Base", V3(9, 2.6, 9), CF(x, 1.3, z), "#EBC977")
 			for _, a in { { -4, -4 }, { 4, -4 }, { -4, 4 }, { 4, 4 } } do
 				bloco("Torre", V3(2.8, 5, 2.8), CF(x + a[1], 2.5, z + a[2]), "#F3D992")
@@ -82,12 +101,32 @@ return function(D)
 		end)
 		for i = 1, 22 do
 			local x, z = rnd(-150, 150), rnd(17, 31)
-			if i % 3 == 0 then
-				bloco("EstrelaDoMar", V3(2.4, 0.4, 0.7), CF(x, 0.2, z) * ANG(0, i, 0), "#FF8A5C", nil, { Sombra = false })
-				bloco("EstrelaDoMar", V3(0.7, 0.42, 2.4), CF(x, 0.2, z) * ANG(0, i, 0), "#FF8A5C", nil, { Sombra = false })
-			else
-				bloco("Concha", V3(1.3, 0.8, 1), CF(x, 0.3, z) * ANG(0, i, 0), if i % 2 == 0 then "#FFB8CB" else "#FFF1D6", nil, { Sombra = false })
+			marcado("Conchas", function()
+				if i % 3 == 0 then
+					malha("estrela", CF(x, 0.05, z) * ANG(0, i, 0), { C = { if i % 2 == 0 then "#FF8A5C" else "#FF6B8A" } })
+					bloco("EstrelaDoMar", V3(2.4, 0.4, 0.7), CF(x, 0.2, z) * ANG(0, i, 0), "#FF8A5C", nil, { Sombra = false })
+					bloco("EstrelaDoMar", V3(0.7, 0.42, 2.4), CF(x, 0.2, z) * ANG(0, i, 0), "#FF8A5C", nil, { Sombra = false })
+				else
+					malha("concha", CF(x, 0.05, z) * ANG(0, i, 0), { V = i % 2 + 1, C = { if i % 2 == 0 then "#FFB8CB" else "#FFF1D6" } })
+					bloco("Concha", V3(1.3, 0.8, 1), CF(x, 0.3, z) * ANG(0, i, 0), if i % 2 == 0 then "#FFB8CB" else "#FFF1D6", nil, { Sombra = false })
+				end
+			end)
+		end
+		-- montinhos de areia, pedras e capim-da-praia
+		for i = 0, 27 do
+			local x = -166 + i * 12.3 + rnd(-3, 3)
+			-- fora das letras do chão (z de 6 a 20)
+			if math.abs(x) > 20 then
+				P.so("Duna", "duna", CF(x, 0, rnd(21.5, 25)) * ANG(0, rnd(-0.4, 0.4), 0), { V = P.variante(3), S = rnd(0.6, 1) })
 			end
+			if i % 2 == 0 and math.abs(x) > 86 then
+				P.so("Duna", "duna", CF(x + 4, 0, rnd(29, 36)) * ANG(0, rnd(-0.4, 0.4), 0), { V = P.variante(3), S = rnd(0.8, 1.5) })
+			end
+		end
+		for _, q in { { -160, 34 }, { -142, 20 }, { -126, 38 }, { 124, 34 }, { 148, 20 }, { 166, 30 }, { -108, 40 }, { 112, 40 } } do
+			P.pedra(q[1], 0, q[2], rnd(0.5, 0.9), "#C9BBA4", "#B3A48C")
+			P.capim(q[1] + 2.4, 0, q[2] + 1.6, 1.3)
+			P.capim(q[1] - 1.8, 0, q[2] + 2, 1.1)
 		end
 	end)
 
@@ -109,6 +148,8 @@ return function(D)
 		local function barraca(nome, x, cor, corAnel, titulo, corTitulo, animal, extra)
 			return dentro(grupo(nome), function(g)
 				local z = 52
+				marcado("Barraca", function()
+				malha("barraca", CF(x, 0, z), { P = { if nome == "LojaVaras" then "varas" else "vender" }, T = cor })
 				bloco("Deck", V3(25, 0.8, 13), CF(x, 0.4, z), "#B9763F", nil, { Colide = true })
 				for k = 0, 5 do
 					if k % 2 == 0 then
@@ -141,12 +182,13 @@ return function(D)
 					P.barra("Empena", V3(x + sx, 10, z - 7.4), V3(x + sx, 15.6, z), 0.9, "#8A5530", nil, { Sombra = false })
 					P.barra("Empena", V3(x + sx, 10, z + 7.4), V3(x + sx, 15.6, z), 0.9, "#8A5530", nil, { Sombra = false })
 				end
-				local pad = ponto(g, x, 38.6, 6, corAnel)
-				P.flutuante(pad, 17.6, 25, 5, { { T = titulo, H = 1, Y = 0.5, Cor = corTitulo } })
-				vendedor(x, 0.8, z + 0.6, animal)
 				if extra then
 					extra(x, z)
 				end
+				end)
+				local pad = ponto(g, x, 38.6, 6, corAnel)
+				P.flutuante(pad, 19.6, 25, 5, { { T = titulo, H = 1, Y = 0.5, Cor = corTitulo } })
+				vendedor(x, 0.8, z + 0.6, animal)
 			end)
 		end
 		barraca("LojaVaras", -72, "#2FA0F5", "#38C8FF", "LOJA DE VARAS", "#5CDCFF", "gatopescador", function(x, z)
@@ -184,6 +226,8 @@ return function(D)
 		-- baú do prêmio diário
 		dentro(grupo("Bau"), function(g)
 			local x, z = 36, 52
+			marcado("BauAberto", function()
+			malha("bau", CF(x, 0, z))
 			bloco("Palco", V3(15, 1, 12), CF(x, 0.5, z), "#E9E4F5", nil, { Colide = true })
 			bloco("Palco", V3(12, 1, 9), CF(x, 1.4, z), "#D3CBEA", nil, { Colide = true })
 			bloco("Caixa", V3(8.4, 3.8, 5.6), CF(x, 3.8, z), "#A8642F", nil, { Colide = true })
@@ -199,6 +243,7 @@ return function(D)
 			local brilho = bloco("Fresta", V3(7.6, 0.4, 5.7), CF(x, 5.7, z), "#FFF07A", NEON, { Sombra = false })
 			P.luz(brilho, "#FFD84A", 16, 2)
 			P.particulas(brilho, "sparkles_main", "#FFE27A", 9, 1.6, 3, 0.7, { Luz = 1, Abre = 40 })
+			end)
 			local pad = ponto(g, x, 39.4, 5.5, "#FFD21F")
 			P.flutuante(pad, 12.6, 21, 6.4, { { T = "PRÊMIO DIÁRIO", H = 0.56, Y = 0.3, Cor = "#FFE03D" }, { T = "GRÁTIS!", H = 0.42, Y = 0.79, Cor = "#5CFF3A" } })
 		end)
@@ -206,6 +251,8 @@ return function(D)
 		-- livro do bestiário
 		dentro(grupo("Bestiario"), function(g)
 			local x, z = -36, 53
+			marcado("Livro", function()
+			malha("livro", CF(x, 0, z))
 			bloco("Pe", V3(14, 1, 9), CF(x, 0.5, z), "#E9E4F5", nil, { Colide = true })
 			bloco("Pe", V3(11, 1, 6.6), CF(x, 1.4, z), "#D3CBEA", nil, { Colide = true })
 			bloco("Suporte", V3(3, 4, 2.6), CF(x, 3.4, z + 1.4), "#8A5530", nil, { Colide = true })
@@ -220,6 +267,7 @@ return function(D)
 					else { { T = "🐷", H = 0.4, Y = 0.28, Contorno = false }, { T = "🐙", H = 0.4, Y = 0.72, Contorno = false } }, { Ppe = 30 })
 			end
 			bloco("Marcador", V3(1.2, 5, 0.3), livro * CF(5.6, -6, -0.8), "#FF4B5C", nil, { Sombra = false })
+			end)
 			local pad = ponto(g, x, 39.4, 5.5, "#B05CFF")
 			P.flutuante(pad, 16.4, 22, 4.6, { { T = "BESTIÁRIO", H = 1, Y = 0.5, Cor = "#C98AFF" } })
 		end)
@@ -227,10 +275,12 @@ return function(D)
 		-- portal do renascimento, na praça
 		dentro(grupo("Altar"), function(g)
 			local x, z = 0, 378
+			local cy = 13.4
+			marcado("Arco", function()
+			malha("altar", CF(x, 0, z))
 			for k, q in { { 30, 1, "#BDB2D6" }, { 25, 1, "#D3CBEA" }, { 20, 1, "#EFEAFB" } } do
 				bloco("Degrau", V3(q[1], 1, q[1] * 0.62), CF(x, k - 0.5, z), q[3], nil, { Colide = true })
 			end
-			local cy = 13.4
 			local ARCO = { "#FF5C5C", "#FF9A3D", "#FFD84A", "#6CFF6A", "#4DE8FF", "#5C8BFF", "#B05CFF", "#FF6AD0" }
 			for k = 0, 23 do
 				local a = k / 24 * math.pi * 2
@@ -239,6 +289,12 @@ return function(D)
 					bloco("Runa", V3(1.2, 1.2, 3.4), CF(x, cy, z) * ANG(0, 0, a) * CF(0, 10, 0), ARCO[k // 3 + 1], NEON, { Sombra = false })
 				end
 			end
+			for _, s in { -1, 1 } do
+				bloco("Cristal", V3(2.6, 7, 2.6), CF(x + 13 * s, 6, z - 1) * ANG(rad(8), rad(45), rad(-10 * s)), "#8FE8FF", NEON, { Transp = 0.1, Sombra = false })
+				bloco("Cristal", V3(1.8, 4.6, 1.8), CF(x + 15 * s, 4.4, z - 2) * ANG(rad(-6), rad(30), rad(-24 * s)), "#FF9DE8", NEON, { Transp = 0.1, Sombra = false })
+				bloco("Pedra", V3(6, 2.4, 5), CF(x + 13.8 * s, 2.6, z - 1), "#6B5C94")
+			end
+			end)
 			local v = P.novo("Part", "Vortice", CF(x, cy, z) * ANG(0, rad(90), 0), V3(0.6, 17.6, 17.6), "#B77CFF", NEON, { Transp = 0.25, Sombra = false })
 			v.Shape = Enum.PartType.Cylinder
 			local h = grupo("Espiral")
@@ -256,11 +312,6 @@ return function(D)
 				end
 			end)
 			P.luz(v, "#B48CFF", 30, 2)
-			for _, s in { -1, 1 } do
-				bloco("Cristal", V3(2.6, 7, 2.6), CF(x + 13 * s, 6, z - 1) * ANG(rad(8), rad(45), rad(-10 * s)), "#8FE8FF", NEON, { Transp = 0.1, Sombra = false })
-				bloco("Cristal", V3(1.8, 4.6, 1.8), CF(x + 15 * s, 4.4, z - 2) * ANG(rad(-6), rad(30), rad(-24 * s)), "#FF9DE8", NEON, { Transp = 0.1, Sombra = false })
-				bloco("Pedra", V3(6, 2.4, 5), CF(x + 13.8 * s, 2.6, z - 1), "#6B5C94")
-			end
 			ponto(g, x, 356, 6, "#C77CFF")
 			P.flutuante(v, 15.4, 28, 5.8, { { T = "RENASCER", H = 1, Y = 0.5, Cor = "#E0A6FF" } })
 		end)
@@ -271,13 +322,16 @@ return function(D)
 		for _, d in { { "Dinheiro", "MAIS RICOS", -153, "#2FB53A" }, { "Forca", "MAIS FORTES", -130, "#F0483A" }, { "Raro", "MAIOR SORTE", 130, "#A04CF0" }, { "Renascer", "RENASCIDOS", 153, "#F0A21F" } } do
 			dentro(grupo(d[1]), function(g)
 				local cf = CF(d[3], 8.6, 45.8)
-				for _, s in { -8.6, 8.6 } do
-					bloco("Poste", V3(1.6, 17, 1.6), CF(d[3] + s, 8.5, 46), "#3A4468", nil, { Colide = true })
-					bloco("PosteTopo", V3(2.2, 1.2, 2.2), CF(d[3] + s, 17.6, 46), "#FFD84A", nil, { Sombra = false })
-				end
+				marcado("Moldura", function()
+					malha("moldura", CF(d[3], 0, 45.6), { P = { 16, 12.6, 2.3 }, T = d[4] })
+					for _, s in { -8.6, 8.6 } do
+						bloco("Poste", V3(1.6, 17, 1.6), CF(d[3] + s, 8.5, 46), "#3A4468", nil, { Colide = true })
+						bloco("PosteTopo", V3(2.2, 1.2, 2.2), CF(d[3] + s, 17.6, 46), "#FFD84A", nil, { Sombra = false })
+					end
+					bloco("QuadroBorda", V3(17.2, 13.8, 0.5), cf * CF(0, 0, 0.2), "#0E1230", nil, { Sombra = false })
+				end)
 				local p = bloco("Quadro", V3(16, 12.6, 0.7), cf, "#1C2347")
-				bloco("QuadroBorda", V3(17.2, 13.8, 0.5), cf * CF(0, 0, 0.2), "#0E1230", nil, { Sombra = false })
-				local topo = bloco("Topo", V3(17.2, 3, 1.1), cf * CF(0, 8, -0.05), d[4])
+				local topo = bloco("Topo", V3(17.2, 3, 1.5), cf * CF(0, 8.7, -0.2), d[4])
 				P.texto(topo, "Front", { { T = d[2], H = 0.82, Y = 0.5 } }, { Ppe = 34 })
 				local sg = roblox.Instance.new("SurfaceGui")
 				sg.Name = "Lista"

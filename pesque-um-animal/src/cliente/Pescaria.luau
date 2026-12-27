@@ -20,6 +20,7 @@ local Varas = require(C.Varas)
 local Ambiente = require(script.Parent.Ambiente)
 local Avisos = require(script.Parent.Avisos)
 local Camera = require(script.Parent.Camera)
+local Cenario = require(script.Parent.Cenario)
 local Corpo = require(script.Parent.Corpo)
 local Escada = require(script.Parent.Escada)
 local Estado = require(script.Parent.Estado)
@@ -134,6 +135,7 @@ local function limparLance()
 	lance = nil
 	Voo.Esconder()
 	Ondas.Calmar(nil)
+	Cenario.Foco(nil)
 end
 
 local function terminar(rapido: boolean?)
@@ -201,6 +203,7 @@ local function lancar(barra: number)
 	end
 	local meu = { Id = r.Id, Distancia = r.Distancia, Area = r.Area, Fim = os.clock() + r.Voo }
 	lance = meu
+	Cenario.Foco(V3(r.X, 0, Config.LinhaVermelhaZ - r.Distancia)) -- o lugar da queda já vai sendo montado
 	fase("voando")
 	Escada.Aquecer(r.Area)
 	local dados = Estado.Dados

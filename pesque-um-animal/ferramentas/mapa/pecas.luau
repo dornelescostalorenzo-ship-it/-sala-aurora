@@ -11,7 +11,7 @@ local UDim2, UDim = roblox.UDim2, roblox.UDim
 local M = Enum.Material
 local LISO, NEON = M.SmoothPlastic, M.Neon
 
-local P = { Total = 0 }
+local P = { Total = 0, Malhas = 0 }
 
 -- sorteio sempre igual, para o mapa sair idêntico a cada geração
 local semente = 20260
@@ -118,6 +118,59 @@ function P.dentro(g, fn)
 end
 
 local bloco, cunha, dentro, grupo, tom = P.bloco, P.cunha, P.dentro, P.grupo, P.tom
+
+---------------------------------------------------------------------------------- marcas de malha
+--[[
+	Os blocos daqui são a reserva. Um grupo MARCADO também diz quais malhas do catálogo (Compartilhado.Cenario)
+	entram no lugar dele quando o jogo abre; quem troca é src/cliente/Cenario.luau.
+	Atributo "Cen": uma linha por malha, com tipo;variante;cores;medidas;escala;detalhe;tinta;posição e giro.
+]]
+local alvo -- grupo que está recebendo marcas
+local sv = 777
+function P.variante(n) -- sorteio próprio, para não mudar o resto do mapa
+	sv = (sv * 16807) % 2147483647
+	return sv % n + 1
+end
+function P.giro()
+	return CFrame.Angles(0, P.variante(3600) / 3600 * math.pi * 2, 0)
+end
+-- o: V (variante), C (cores), P (medidas), S (escala: número ou Vector3), T (cor das partes tingidas),
+-- Longe (sempre no detalhe baixo), Em (grupo)
+function P.malha(tipo, cf, o)
+	o = o or {}
+	local s = o.S or 1
+	local n = {}
+	for i, x in { cf:GetComponents() } do
+		n[i] = string.format(if i <= 3 then "%.2f" else "%.4f", x):gsub("%.?0+$", "")
+	end
+	local e = if type(s) == "number" then string.format("%.3f", s) else string.format("%.3f,%.3f,%.3f", s.X, s.Y, s.Z)
+	local linha = table.concat({ tipo, o.V or 1, table.concat(o.C or {}, "|"), table.concat(o.P or {}, ","), e, if o.Longe then 1 else 0, o.T or "", table.concat(n, ",") }, ";")
+	local g = o.Em or alvo
+	local antes = g:GetAttribute("Cen")
+	g:SetAttribute("Cen", if antes then antes .. "\n" .. linha else linha)
+	P.Malhas += 1
+end
+local marcado
+function P.marcado(nome, fn, onde)
+	local g = grupo(nome, nil, onde)
+	local antes = alvo
+	alvo = g
+	dentro(g, fn)
+	alvo = antes
+	return g
+end
+marcado = P.marcado
+-- marca avulsa, sem blocos de reserva
+function P.so(nome, tipo, cf, o)
+	return P.marcado(nome, function()
+		P.malha(tipo, cf, o)
+	end)
+end
+-- peça que continua aparecendo depois da troca
+function P.fica(p)
+	p:SetAttribute("Fica", true)
+	return p
+end
 
 ---------------------------------------------------------------------------------- textos
 P.Fonte = roblox.Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Normal)
@@ -260,10 +313,22 @@ function P.degrau(x0, x1, z0, z1, y0, y1, c, faces, o)
 	end
 	local passo = o.Passo or 9
 	for f in string.gmatch(faces, ".") do
+	P.marcado("Paredao", function()
 		local n = NORMAL[f]
+		-- a malha começa onde a parede aparece (acima da água, do chão ou do degrau vizinho)
+		local pe = math.max(y0, o.Pe and o.Pe[f] or if y0 < 0 then 0 else y0)
+		local altM = math.floor((y1 - pe) * 10 + 0.5) / 10
 		local comp = if n.X ~= 0 then lz else lx
 		local centro = V3(cx, (y0 + y1) / 2, cz) + V3(n.X * lx / 2, 0, n.Z * lz / 2)
 		local cf = CFrame.lookAt(centro, centro + n)
+		-- módulos de malha: largura 36 esticada para fechar a conta
+		local nm = math.max(1, math.floor(comp / 36 + 0.5))
+		for i = 0, if altM > 1.5 then nm - 1 else -1 do
+			P.malha("parede", cf * CF(-comp / 2 + (i + 0.5) * comp / nm, alt / 2 - altM, 0), {
+				V = (i + (o.Giro or 0)) % (if o.Longe then 1 else 2) + 1, C = { c[1], c[2], c[3], c[4] or c[3] },
+				P = { 36, altM, o.Estilo or "barro", e, gt }, S = V3(comp / nm / 36, 1, 1), Longe = o.Longe,
+			})
+		end
 		local nx, ny = math.max(1, math.floor(comp / passo + 0.5)), math.max(1, math.floor(alt / passo + 0.5))
 		local tx, ty = comp / nx, alt / ny
 		for i = 0, nx - 1 do
@@ -283,21 +348,27 @@ function P.degrau(x0, x1, z0, z1, y0, y1, c, faces, o)
 				end
 			end
 		end
+	end)
 	end
 end
 
 ---------------------------------------------------------------------------------- plantas de bloco
 -- copa = duas cores que se alternam
+local function tom2(c, k)
+	return "#" .. tom(c, k):ToHex()
+end
+P.tomHex = tom2
 local COPAS = {
-	{ "#5FC63A", "#4DB02C" },
-	{ "#4FBF4A", "#3EA83C" },
-	{ "#7AD048", "#66BC38" },
+	{ "#5FC63A", "#4DB02C", Malha = { "#2E8A2C", "#84D94A" } },
+	{ "#4FBF4A", "#3EA83C", Malha = { "#1F7F3C", "#66CC5C" } },
+	{ "#7AD048", "#66BC38", Malha = { "#4A9426", "#A8E65A" } },
 }
 function P.arvore(x, y, z, k, cores)
 	k = k or 1
 	local c = cores or COPAS[math.floor(rnd(1, 3.99))]
 	local g = CF(x, y, z) * ANG(0, rad(math.floor(rnd(0, 4)) * 90 + rnd(-8, 8)), 0)
-	return dentro(grupo("Arvore"), function()
+	return P.marcado("Arvore", function()
+		P.malha("arvore", CF(x, y, z) * P.giro(), { V = P.variante(3), S = k, C = c.Malha or { tom2(c[2], -0.3), tom2(c[1], 0.24) } })
 		bloco("Tronco", V3(2.2, 7, 2.2) * k, g * CF(0, 3.5 * k, 0), "#8A5530")
 		bloco("Raiz", V3(3.4, 1.2, 3.4) * k, g * CF(0, 0.6 * k, 0), "#744526", nil, { Sombra = false })
 		bloco("Copa", V3(12, 4.4, 9) * k, g * CF(0, 8.4 * k, 0), c[1])
@@ -310,7 +381,8 @@ function P.pinheiro(x, y, z, k, cores)
 	k = k or 1
 	local c = cores or { "#2F8F46", "#267A3A" }
 	local g = CF(x, y, z) * ANG(0, rnd(0, 1.5), 0)
-	return dentro(grupo("Pinheiro"), function()
+	return P.marcado("Pinheiro", function()
+		P.malha("pinheiro", CF(x, y, z) * P.giro(), { V = P.variante(2), S = k, C = c.Malha or { "#1C6B34", "#4FB055" }, Longe = y > 50 })
 		bloco("Tronco", V3(2, 5, 2) * k, g * CF(0, 2.5 * k, 0), "#6B4226")
 		for i = 0, 4 do
 			local l = (11 - i * 2.2) * k
@@ -319,36 +391,55 @@ function P.pinheiro(x, y, z, k, cores)
 		bloco("Copa", V3(1.2, 2, 1.2) * k, g * CF(0, 19 * k, 0), if cores and cores[3] then cores[3] else c[1])
 	end)
 end
-function P.arbusto(x, y, z, k, cor)
+function P.arbusto(x, y, z, k, cor, folhas)
 	k = k or 1
 	cor = cor or "#52B83A"
-	bloco("Arbusto", V3(5.4, 2.8, 3.8) * k, CF(x, y + 1.4 * k, z), cor)
-	bloco("Arbusto", V3(3.4, 3.8, 2.8) * k, CF(x + 0.7 * k, y + 1.9 * k, z + 0.4 * k), tom(cor, 0.1), nil, { Sombra = false })
+	P.marcado("Arbusto", function()
+		local v = P.variante(3)
+		P.malha("arbusto", CF(x, y, z) * P.giro(), { V = v, S = k, C = if folhas then folhas else { "#2C8230", "#86DB52", ({ "#FFFFFF", "#FF8AC2", "#FFD23F" })[v] } })
+		bloco("Arbusto", V3(5.4, 2.8, 3.8) * k, CF(x, y + 1.4 * k, z), cor)
+		bloco("Arbusto", V3(3.4, 3.8, 2.8) * k, CF(x + 0.7 * k, y + 1.9 * k, z + 0.4 * k), tom(cor, 0.1), nil, { Sombra = false })
+	end)
 end
 function P.flor(x, y, z, cor)
+	P.marcado("Flor", function()
+	P.malha("flor", CF(x, y, z) * P.giro(), { C = { cor, "#FFD23F" } })
 	bloco("Caule", V3(0.3, 1.6, 0.3), CF(x, y + 0.8, z), "#3E9A3A", nil, { Sombra = false })
 	bloco("Petalas", V3(1.5, 0.5, 0.6), CF(x, y + 1.8, z), cor, nil, { Sombra = false })
 	bloco("Petalas", V3(0.6, 0.52, 1.5), CF(x, y + 1.8, z), cor, nil, { Sombra = false })
 	bloco("Miolo", V3(0.55, 0.7, 0.55), CF(x, y + 1.85, z), "#FFD23F", nil, { Sombra = false })
+	end)
+end
+-- moita de capim solta: só existe em malha
+function P.capim(x, y, z, k)
+	P.so("Capim", "capim", CF(x, y, z) * P.giro(), { V = P.variante(3), S = k or 1 })
 end
 function P.cogumelo(x, y, z, k, cor)
+	P.marcado("Cogumelo", function()
+	P.malha("cogumelo", CF(x, y, z) * P.giro(), { S = k, C = { cor or "#F0403A", "#FFFFFF", "#FFF3DC" } })
 	bloco("Pe", V3(1.6, 2.6, 1.6) * k, CF(x, y + 1.3 * k, z), "#FFF3DC")
 	bloco("Chapeu", V3(5, 1.6, 5) * k, CF(x, y + 3.2 * k, z), cor or "#F0403A")
 	bloco("Chapeu", V3(3.4, 1.3, 3.4) * k, CF(x, y + 4.5 * k, z), tom(cor or "#F0403A", 0.1), nil, { Sombra = false })
 	for _, q in { { 1.6, 0.6, 1.7 }, { -1.5, 0.2, 1.2 }, { 0.3, 0.7, -1.6 }, { -0.5, 1.9, 0.4 } } do
 		bloco("Pinta", V3(1, 0.5, 1) * k, CF(x + q[1] * k, y + (3.4 + q[2] * 0.75) * k, z + q[3] * k), "#FFFFFF", nil, { Sombra = false })
 	end
+	end)
 end
 function P.pedra(x, y, z, k, cor, cor2)
 	k = k or 1
+	local musgo = if cor then "" else nil
 	cor = cor or "#A9B0BC"
-	bloco("Pedra", V3(5, 3.2, 4.2) * k, CF(x, y + 1.4 * k, z) * ANG(0, rnd(0, 3), 0), cor)
-	bloco("Pedra", V3(3, 2.2, 3) * k, CF(x + 2.8 * k, y + 0.9 * k, z + 1.2 * k) * ANG(0, rnd(0, 3), 0), cor2 or tom(cor, -0.08), nil, { Sombra = false })
+	P.marcado("Pedras", function()
+		P.malha("pedra", CF(x, y, z) * P.giro(), { V = P.variante(2), S = k, C = { cor, cor2 or tom2(cor, -0.14), musgo } })
+		bloco("Pedra", V3(5, 3.2, 4.2) * k, CF(x, y + 1.4 * k, z) * ANG(0, rnd(0, 3), 0), cor)
+		bloco("Pedra", V3(3, 2.2, 3) * k, CF(x + 2.8 * k, y + 0.9 * k, z + 1.2 * k) * ANG(0, rnd(0, 3), 0), cor2 or tom(cor, -0.08), nil, { Sombra = false })
+	end)
 end
 function P.palmeira(x, y, z, k, giro)
 	k = k or 1
 	giro = giro or rnd(0, 6)
-	return dentro(grupo("Coqueiro"), function()
+	return P.marcado("Coqueiro", function()
+		P.malha("palmeira", CF(x, y, z) * ANG(0, giro, 0), { V = P.variante(2), S = k })
 		local dir = V3(math.sin(giro), 0, math.cos(giro))
 		local p = V3(x, y, z)
 		for i = 1, 6 do
@@ -381,40 +472,58 @@ function P.cercaX(a, b, paineis, madeira, poste, o)
 	for i = 0, paineis do
 		if not (o.SemPonta and (i == 0 or i == paineis)) then
 			local p = a:Lerp(b, i / paineis)
-			bloco("Mourao", V3(1.3, h + 0.7, 1.3), CF(p + V3(0, (h + 0.7) / 2, 0)), poste)
+			marcado("Moirao", function()
+				P.malha("mourao", CF(p) * P.giro(), { V = P.variante(2), P = { h + 0.7 }, C = { "#F4F1EC", "T_Wood" }, T = "@Mourao" })
+				bloco("Mourao", V3(1.3, h + 0.7, 1.3), CF(p + V3(0, (h + 0.7) / 2, 0)), poste)
+			end)
 		end
 	end
 	for i = 0, paineis - 1 do
 		local p, q = a:Lerp(b, i / paineis), a:Lerp(b, (i + 1) / paineis)
+		marcado("Painel", function()
+		local comp = (q - p).Magnitude
+		P.malha("cerca", CFrame.lookAt((p + q) / 2, (p + q) / 2 + (q - p):Cross(V3(0, 1, 0))), { V = P.variante(2), P = { 13, h }, S = V3(comp / 13, 1, 1), C = { "#F4F1EC", "T_WoodPlanks" }, T = "@Cerca" })
 		P.barra("Cerca", p + V3(0, h - 0.3, 0), q + V3(0, h - 0.3, 0), 0.55, madeira, nil, { Alt = 0.85 })
 		P.barra("Cerca", p + V3(0, 1, 0), q + V3(0, 1, 0), 0.55, madeira, nil, { Alt = 0.85, Sombra = false })
 		P.barra("CercaX", p + V3(0, 1.3, 0), q + V3(0, h - 0.6, 0), 0.4, tom(madeira, -0.1), nil, { Alt = 0.6, Sombra = false })
 		P.barra("CercaX", p + V3(0, h - 0.6, 0), q + V3(0, 1.3, 0), 0.36, tom(madeira, -0.1), nil, { Alt = 0.6, Sombra = false })
+		end)
 	end
 end
 function P.feno(x, y, z, giro, k)
 	k = k or 1
 	local c = CF(x, y + 1.5 * k, z) * ANG(0, giro or 0, 0)
-	bloco("Feno", V3(5, 3, 3.4) * k, c, "#F0C64E", nil, { Colide = true })
-	for _, s in { -1.3, 1.3 } do
-		bloco("Corda", V3(0.4, 3.1, 3.5) * k, c * CF(s * k, 0, 0), "#C8503F", nil, { Sombra = false })
-	end
+	P.marcado("Feno", function()
+		P.malha("feno", CF(x, y, z) * ANG(0, giro or 0, 0), { S = k })
+		bloco("Feno", V3(5, 3, 3.4) * k, c, "#F0C64E", nil, { Colide = true })
+		for _, s in { -1.3, 1.3 } do
+			bloco("Corda", V3(0.4, 3.1, 3.5) * k, c * CF(s * k, 0, 0), "#C8503F", nil, { Sombra = false })
+		end
+	end)
 end
 function P.barril(x, y, z, k)
 	k = k or 1
-	P.cil("Barril", 3 * k, 4 * k, CF(x, y + 2 * k, z), "#B0703A", nil, { Colide = true })
-	for _, h in { 0.8, 3.2 } do
-		P.cil("Aro", 3.2 * k, 0.5 * k, CF(x, y + h * k, z), "#4A4E57", nil, { Sombra = false })
-	end
+	P.marcado("Barril", function()
+		P.malha("barril", CF(x, y, z) * P.giro(), { S = k })
+		P.cil("Barril", 3 * k, 4 * k, CF(x, y + 2 * k, z), "#B0703A", nil, { Colide = true })
+		for _, h in { 0.8, 3.2 } do
+			P.cil("Aro", 3.2 * k, 0.5 * k, CF(x, y + h * k, z), "#4A4E57", nil, { Sombra = false })
+		end
+	end)
 end
 function P.caixote(x, y, z, k, giro)
 	local c = CF(x, y + 2 * k, z) * ANG(0, giro or 0, 0)
-	bloco("Caixote", V3(4, 4, 4) * k, c, "#C98A4B", nil, { Colide = true })
-	for _, s in { -1.7, 1.7 } do
-		bloco("Ripa", V3(4.2, 0.6, 4.2) * k, c * CF(0, s * k, 0), "#A86C36", nil, { Sombra = false })
-	end
+	P.marcado("Caixote", function()
+		P.malha("caixote", CF(x, y, z) * ANG(0, giro or 0, 0), { S = k })
+		bloco("Caixote", V3(4, 4, 4) * k, c, "#C98A4B", nil, { Colide = true })
+		for _, s in { -1.7, 1.7 } do
+			bloco("Ripa", V3(4.2, 0.6, 4.2) * k, c * CF(0, s * k, 0), "#A86C36", nil, { Sombra = false })
+		end
+	end)
 end
 function P.poste(x, y, z)
+	P.marcado("PosteDeLuz", function()
+	P.malha("poste", CF(x, y, z))
 	bloco("PostePe", V3(1.8, 1.2, 1.8), CF(x, y + 0.6, z), "#3E4558")
 	bloco("Poste", V3(0.8, 11, 0.8), CF(x, y + 5.5, z), "#4A526A")
 	bloco("Braco", V3(3.6, 0.5, 0.6), CF(x, y + 10.8, z), "#3E4558", nil, { Sombra = false })
@@ -422,6 +531,7 @@ function P.poste(x, y, z)
 		local p = bloco("Lampiao", V3(1.1, 1.5, 1.1), CF(x + l, y + 9.6, z), "#FFE9A6", NEON, { Sombra = false })
 		p:SetAttribute("Lampiao", true)
 	end
+	end)
 end
 -- anel de luz no chão com um disco no meio (ponto de interação)
 function P.anel(x, y, z, raio, cor)
@@ -431,7 +541,8 @@ function P.anel(x, y, z, raio, cor)
 end
 -- nuvem de blocos
 function P.nuvem(x, y, z, k)
-	return dentro(grupo("Nuvem"), function()
+	return P.marcado("Nuvem", function()
+		P.malha("nuvem", CF(x, y, z), { V = P.variante(3), S = k, Longe = true })
 		for i, q in { { 0, 0, 30, 9, 16 }, { -15, -2, 18, 7, 13 }, { 16, -2, 20, 7, 14 }, { -5, 6, 16, 8, 11 }, { 8, 5, 13, 6, 10 } } do
 			bloco("Nuvem", V3(q[3], q[4], q[5]) * k, CF(x + q[1] * k, y + q[2] * k, z + (i % 2) * 2 * k), if i % 2 == 0 then "#F4FAFF" else "#FFFFFF", nil, { Sombra = false })
 		end

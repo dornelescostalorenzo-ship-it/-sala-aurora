@@ -11,6 +11,8 @@ local CFrame, Enum = roblox.CFrame, roblox.Enum
 local V3, CF, ANG, rad = roblox.Vector3.new, CFrame.new, CFrame.Angles, math.rad
 local bloco, cil, dentro, grupo, tom, hex = P.bloco, P.cil, P.dentro, P.grupo, P.tom, P.hex
 local NEON = Enum.Material.Neon
+local M = Enum.Material
+local malha, marcado = P.malha, P.marcado
 
 local CORES = { "#F2503F", "#3F8CFF", "#FFC02E", "#9B5CFF", "#3CCB6C", "#FF7AB8", "#FF8A2B", "#22C3C9" }
 
@@ -18,11 +20,14 @@ return function(D)
 	local pasta = grupo("Bases", "Folder")
 
 	-- placa azul-marinho de melhoria, com botão de preço (o cliente escreve os valores)
-	local function quadro(cf, titulo)
+	local function quadro(cf, titulo, tinta)
 		return dentro(grupo("Quadro"), function(g)
-			bloco("Haste", V3(0.9, 5, 0.9), cf * CF(0, 2.5, 0.3), "#3A4468")
+			marcado("Moldura", function()
+				malha("moldura", cf * ANG(0, math.pi, 0), { P = { 9.4, 6.8, 4 }, T = tinta })
+				bloco("Haste", V3(0.9, 5, 0.9), cf * CF(0, 2.5, 0.3), "#3A4468")
+				bloco("Borda", V3(10.4, 7.8, 0.5), cf * CF(0, 7.4, -0.2), "#0E1230", nil, { Sombra = false })
+			end)
 			local q = bloco("Tela", V3(9.4, 6.8, 0.7), cf * CF(0, 7.4, 0), "#1C2347")
-			bloco("Borda", V3(10.4, 7.8, 0.5), cf * CF(0, 7.4, -0.2), "#0E1230", nil, { Sombra = false })
 			P.texto(q, "Back", {
 				{ Nome = "Titulo", T = titulo, H = 0.24, Y = 0.17, Cor = "#FFFFFF" },
 				{ Nome = "Nivel", T = "Nível 1", H = 0.22, Y = 0.43, Cor = "#7FE3FF" },
@@ -52,7 +57,7 @@ return function(D)
 			g.PrimaryPart = nucleo
 
 			-- cercado
-			bloco("Curral", V3(R - E, 0.3, T - F), L(GX, 0.02, (F + T) / 2), "#93E650", nil, { Sombra = false })
+			bloco("Curral", V3(R - E, 0.3, T - F), L(GX, 0.02, (F + T) / 2), "#93E650", M.Grass, { Sombra = false })
 			dentro(grupo("Cercas", "Folder"), function()
 				P.cercaX(Q(E, 0, F), Q(E, 0, T), 6)
 				P.cercaX(Q(R, 0, F), Q(R, 0, T), 6)
@@ -66,7 +71,16 @@ return function(D)
 			P.parede("Muro", V3(12.5, 40, 1.4), L(E + 6.25, 20, F))
 			P.parede("Muro", V3(12.5, 40, 1.4), L(R - 6.25, 20, F))
 
+			-- capim nos cantos do cercado
+			for i = 0, 11 do
+				local lado2 = if i % 2 == 0 then E + 1.8 else R - 1.8
+				local q = Q(lado2 + P.rnd(-0.6, 0.6), 0, 12 + i * 6.6)
+				P.capim(q.X, 0.1, q.Z, P.rnd(0.8, 1.3))
+			end
+
 			-- portal com o nome do dono
+			marcado("Portal", function()
+			malha("portal", L(GX, 0, F), { T = cor })
 			for _, s in { -1, 1 } do
 				bloco("PilarBase", V3(3.4, 1.8, 3.4), L(GX + 8.6 * s, 0.9, F), "#5C3A2C")
 				bloco("Pilar", V3(2.2, 13, 2.2), L(GX + 8.6 * s, 6.5, F), "#8A5530", nil, { Colide = true })
@@ -74,8 +88,9 @@ return function(D)
 				bloco("PilarTopo", V3(3, 1.4, 3), L(GX + 8.6 * s, 13.6, F), cor)
 				bloco("PilarTopo", V3(1.7, 1.2, 1.7), L(GX + 8.6 * s, 14.8, F), "#FFD84A", nil, { Sombra = false })
 			end
-			local placa = bloco("Placa", V3(17.4, 5.2, 0.9), L(GX, 10.6, F), "#3A2418")
 			bloco("PlacaBorda", V3(18.6, 6.4, 0.6), L(GX, 10.6, F), cor, nil, { Sombra = false })
+			end)
+			local placa = bloco("Placa", V3(17.4, 5.2, 0.9), L(GX, 10.6, F), "#3A2418", M.WoodPlanks)
 			for _, face in { "Front", "Back" } do
 				P.texto(placa, face, {
 					{ Nome = "Dono", T = "BASE LIVRE", H = 0.52, Y = 0.33 },
@@ -93,6 +108,7 @@ return function(D)
 					local cf = L(GX + (col - 3) * 7.9, 0.2, 27.4 + (fila - 1) * 11.4)
 					local v = bloco("Vaga" .. i, V3(6.4, 0.36, 6.4), cf * CF(0, 0.14, 0), "#F7E3A8", nil, { Pai = vagas, Sombra = false })
 					v:SetAttribute("Indice", i)
+					malha("vaga", cf * CF(0, -0.1, 0) * ANG(0, math.pi / 2 * P.variante(4), 0), { V = P.variante(2), Em = v })
 					bloco("Borda", V3(7.2, 0.36, 7.2), cf, "#C98A4B", nil, { Pai = v, Sombra = false })
 				end
 			end
@@ -107,18 +123,23 @@ return function(D)
 			mc:SetAttribute("Raio", 3.6)
 			local mp = L(5.4, 0.34, 14.4).Position
 			P.anel(mp.X, mp.Y, mp.Z, 3.4, "#38C8FF", 14)
-			quadro(L(5.4, 0, 19.6), "Mais vagas").Name = "QuadroCercado"
+			quadro(L(5.4, 0, 19.6), "Mais vagas", "#38B6FF").Name = "QuadroCercado"
 			-- tranca
 			dentro(grupo("Tranca"), function(t)
-				local b = bloco("Botao", V3(2, 0.8, 2), L(0.6, 4, 9.6), "#FF3B30", NEON, { Sombra = false })
-				bloco("Pedestal", V3(2.8, 3.6, 2.8), L(0.6, 1.8, 9.6), "#4A526A", nil, { Colide = true })
-				bloco("Faixa", V3(3, 0.7, 3), L(0.6, 3, 9.6), "#FFD34D", nil, { Sombra = false })
+				local b = cil("Botao", 2, 0.8, L(0.6, 4, 9.6), "#FF3B30", NEON, { Sombra = false })
+				marcado("Pe", function()
+					malha("tranca", L(0.6, 0, 9.6))
+					bloco("Pedestal", V3(2.8, 3.6, 2.8), L(0.6, 1.8, 9.6), "#4A526A", nil, { Colide = true })
+					bloco("Faixa", V3(3, 0.7, 3), L(0.6, 3, 9.6), "#FFD34D", nil, { Sombra = false })
+				end)
 				t.PrimaryPart = b
 			end)
 
 			-- LOCAL DE TREINO: ao lado do cercado, aberto para a avenida
 			dentro(grupo("Treino"), function(t)
 				local x = 21.8
+				marcado("PisoDeTreino", function()
+				malha("pisotreino", L(x, 0.2, 20.6), { T = cor })
 				bloco("PisoBorda", V3(18.4, 0.7, 41), L(x, 0.2, 20.6), "#5A6480", nil, { Sombra = false })
 				bloco("Piso", V3(16.8, 0.8, 39.4), L(x, 0.22, 20.6), "#C9CFDC", nil, { Sombra = false })
 				for i = 0, 2 do
@@ -130,18 +151,22 @@ return function(D)
 				end
 				bloco("Tapete", V3(12, 0.3, 17), L(x, 0.6, 26.4), cor, nil, { Sombra = false })
 				bloco("Tapete", V3(10.4, 0.32, 15.4), L(x, 0.61, 26.4), "#FFF6E0", nil, { Sombra = false })
+				end)
 				local zona = P.parede("Zona", V3(17, 16, 22), L(x, 8, 26))
 				zona.CanCollide, zona.CanQuery = false, false
 				local ancora = P.parede("Ancora", V3(1, 1, 1), L(x, 0.72, 26.6))
 				ancora.CanCollide, ancora.CanQuery = false, false
 				t.PrimaryPart = ancora
 				-- letreiro ao fundo
+				marcado("Moldura", function()
+				malha("moldura", L(x, 0.4, 39.8) * ANG(0, math.pi, 0), { P = { 15.4, 5.6, 7 }, T = cor })
 				for _, s in { -7.6, 7.6 } do
 					bloco("Poste", V3(1.2, 13, 1.2), L(x + s, 6.5, 40), "#3A4468")
 					bloco("PosteTopo", V3(1.8, 1, 1.8), L(x + s, 13.4, 40), "#FFD84A", nil, { Sombra = false })
 				end
-				local letreiro = bloco("Letreiro", V3(15.4, 5.6, 0.8), L(x, 10.2, 40), "#1C2347")
 				bloco("LetreiroBorda", V3(16.6, 6.8, 0.5), L(x, 10.2, 40.2), cor, nil, { Sombra = false })
+				end)
+				local letreiro = bloco("Letreiro", V3(15.4, 5.6, 0.8), L(x, 10.2, 40), "#1C2347")
 				P.texto(letreiro, "Back", {
 					{ Nome = "Titulo", T = "LOCAL DE TREINO", H = 0.34, Y = 0.22, Cor = "#FFD84A" },
 					{ Nome = "Nivel", T = "Fardo de Feno · Nv. 1", H = 0.27, Y = 0.55 },
@@ -151,12 +176,14 @@ return function(D)
 				mt:SetAttribute("Raio", 4)
 				local tp = L(x - 3.4, 0.74, 7).Position
 				P.anel(tp.X, tp.Y, tp.Z, 3.4, "#4CFF3A", 14)
-				quadro(L(x + 4.4, 0.4, 10.4) * ANG(0, rad(-14), 0), "Melhoria").Name = "QuadroTreino"
+				quadro(L(x + 4.4, 0.4, 10.4) * ANG(0, rad(-14), 0), "Melhoria", "#4CD93A").Name = "QuadroTreino"
 			end)
 
 			-- celeirinho do dono
 			dentro(grupo("Casa"), function()
 				local x, d = 21.8, 66
+				marcado("Celeirinho", function()
+				malha("casa", L(x, 0, d) * ANG(0, math.pi, 0), { T = cor })
 				local parede, parede2 = "#E5533D", "#D24430"
 				bloco("Alicerce", V3(16.4, 1.2, 21), L(x, 0.6, d), "#A9A2B4", nil, { Colide = true })
 				bloco("Paredes", V3(14.4, 9, 19), L(x, 5.7, d), parede, nil, { Colide = true })
@@ -177,6 +204,7 @@ return function(D)
 				bloco("Batente", V3(6, 7.6, 0.4), L(x, 5, d - 9.55), "#FFFFFF")
 				bloco("Sotao", V3(3, 2.6, 0.5), L(x, 12, d - 9.5), "#5E3A34")
 				bloco("SotaoM", V3(4, 3.6, 0.4), L(x, 12, d - 9.45), "#FFFFFF")
+				end)
 				local fp = Q(x - 5.4, 0, d - 14)
 				P.feno(fp.X, 0, fp.Z, 0.3, 0.8)
 				local bp = Q(x + 5.6, 0, d - 13)

@@ -6,6 +6,8 @@ local CFrame, Enum = roblox.CFrame, roblox.Enum
 local V3, CF, ANG, rad = roblox.Vector3.new, CFrame.new, CFrame.Angles, math.rad
 local bloco, cil, dentro, grupo, rnd, tom = P.bloco, P.cil, P.dentro, P.grupo, P.rnd, P.tom
 local NEON = Enum.Material.Neon
+local M = Enum.Material
+local malha, marcado = P.malha, P.marcado
 
 local LIMA, LIMA2 = "#86DE3C", "#7AD133"
 local AREIA, AREIA2 = "#F8E0A0", "#F1D48A"
@@ -16,39 +18,39 @@ return function(D)
 	local LINHA = D.Linha
 
 	dentro(grupo("Chao", "Folder"), function()
-		bloco("Grama", V3(700, 20, 460), CF(0, -10, 48 + 230), LIMA, nil, { Colide = true, Sombra = false })
-		P.xadrez("GramaXadrez", -113, 113, 48, 404, 0, 14, LIMA2)
-		bloco("Areia", V3(700, 20, 47.2), CF(0, -10, 0.8 + 23.6), AREIA, nil, { Colide = true, Sombra = false })
-		P.xadrez("AreiaXadrez", -172, 172, 0.8, 44, 0, 12, AREIA2)
+		bloco("Grama", V3(700, 20, 460), CF(0, -10, 48 + 230), LIMA, M.Grass, { Colide = true, Sombra = false })
+		P.xadrez("GramaXadrez", -113, 113, 48, 404, 0, 14, LIMA2, { Mat = M.Grass })
+		bloco("Areia", V3(700, 20, 47.2), CF(0, -10, 0.8 + 23.6), AREIA, M.Sand, { Colide = true, Sombra = false })
+		P.xadrez("AreiaXadrez", -172, 172, 0.8, 44, 0, 12, AREIA2, { Mat = M.Sand })
 		-- a grama avança na areia em blocos
 		for i = 0, 31 do
 			local prof = rnd(2, 9)
-			bloco("Recorte", V3(7.1, 0.3, prof), CF(-110 + i * 7.1, 0, 48 - prof / 2), if i % 2 == 0 then LIMA else LIMA2, nil, { Sombra = false })
+			bloco("Recorte", V3(7.1, 0.3, prof), CF(-110 + i * 7.1, 0, 48 - prof / 2), if i % 2 == 0 then LIMA else LIMA2, M.Grass, { Sombra = false })
 		end
 
 		-- avenida de terra e os ramais de cada base
-		bloco("Estrada", V3(18, 0.28, 336), CF(0, 0, 24 + 168), TERRA, nil, { Sombra = false })
-		P.xadrez("EstradaXadrez", -9, 9, 24, 360, 0.03, 9, TERRA2, { Esp = 0.28 })
-		bloco("Calcadao", V3(196, 0.28, 10), CF(0, 0.005, 38.5), TERRA, nil, { Sombra = false })
-		P.xadrez("CalcadaoXadrez", -98, 98, 33.5, 43.5, 0.035, 10, TERRA2, { Esp = 0.28 })
+		bloco("Estrada", V3(18, 0.28, 336), CF(0, 0, 24 + 168), TERRA, M.Ground, { Sombra = false })
+		P.xadrez("EstradaXadrez", -9, 9, 24, 360, 0.03, 9, TERRA2, { Esp = 0.28, Mat = M.Ground })
+		bloco("Calcadao", V3(196, 0.28, 10), CF(0, 0.005, 38.5), TERRA, M.Ground, { Sombra = false })
+		P.xadrez("CalcadaoXadrez", -98, 98, 33.5, 43.5, 0.035, 10, TERRA2, { Esp = 0.28, Mat = M.Ground })
 		for i = 0, 34 do
 			for _, s in { -1, 1 } do
 				if rnd() < 0.55 then
-					bloco("BordaEstrada", V3(rnd(1.4, 3), 0.27, rnd(4, 8)), CF(s * 9.8, 0, 50 + i * 9 + rnd(-2, 2)), TERRA, nil, { Sombra = false })
+					bloco("BordaEstrada", V3(rnd(1.4, 3), 0.27, rnd(4, 8)), CF(s * 9.8, 0, 50 + i * 9 + rnd(-2, 2)), TERRA, M.Ground, { Sombra = false })
 				end
 			end
 		end
 		for _, z in D.ZS do
 			for _, s in { -1, 1 } do
 				-- o portão fica 9,5 para o lado do centro da base (ver bases.luau)
-				bloco("Ramal", V3(22, 0.28, 12), CF(s * 17, 0.01, z - 9.5 * s), TERRA, nil, { Sombra = false })
-				bloco("RamalXadrez", V3(6, 0.3, 6), CF(s * 12, 0.02, z - 9.5 * s - 3), TERRA2, nil, { Sombra = false })
-				bloco("RamalXadrez", V3(6, 0.3, 6), CF(s * 18, 0.02, z - 9.5 * s + 3), TERRA2, nil, { Sombra = false })
-				bloco("RamalXadrez", V3(4, 0.3, 6), CF(s * 23, 0.02, z - 9.5 * s - 3), TERRA2, nil, { Sombra = false })
+				bloco("Ramal", V3(22, 0.28, 12), CF(s * 17, 0.01, z - 9.5 * s), TERRA, M.Ground, { Sombra = false })
+				bloco("RamalXadrez", V3(6, 0.3, 6), CF(s * 12, 0.02, z - 9.5 * s - 3), TERRA2, M.Ground, { Sombra = false })
+				bloco("RamalXadrez", V3(6, 0.3, 6), CF(s * 18, 0.02, z - 9.5 * s + 3), TERRA2, M.Ground, { Sombra = false })
+				bloco("RamalXadrez", V3(4, 0.3, 6), CF(s * 23, 0.02, z - 9.5 * s - 3), TERRA2, M.Ground, { Sombra = false })
 			end
 		end
-		bloco("Praca", V3(76, 0.3, 40), CF(0, 0, 374), "#D9D2E6", nil, { Sombra = false })
-		P.xadrez("PracaXadrez", -38, 38, 354, 394, 0.03, 9.5, "#C6BCD9", { Esp = 0.3 })
+		bloco("Praca", V3(76, 0.3, 40), CF(0, 0, 374), "#D9D2E6", M.Cobblestone, { Sombra = false })
+		P.xadrez("PracaXadrez", -38, 38, 354, 394, 0.03, 9.5, "#C6BCD9", { Esp = 0.3, Mat = M.Cobblestone })
 	end)
 
 	-- PENHASCOS ---------------------------------------------------------------------------
@@ -60,12 +62,12 @@ return function(D)
 			end
 			d(113, 172, 48, 404, -2, 17, "N" .. dentroFace, { Passo = 9 })
 			d(139, 200, 76, 440, 17, 34, "N" .. dentroFace, { Passo = 9 })
-			d(168, 300, 108, 480, 34, 51, "N" .. dentroFace, { Passo = 10 })
-			d(206, 300, 150, 480, 51, 66, "N" .. dentroFace, { Passo = 12 })
+			d(168, 300, 108, 480, 34, 51, "N" .. dentroFace, { Passo = 10, Longe = true })
+			d(206, 300, 150, 480, 51, 66, "N" .. dentroFace, { Passo = 12, Longe = true })
 		end
 		P.degrau(-113, 113, 404, 440, -2, 17, BARRO, "N", { Passo = 9 })
-		P.degrau(-172, 172, 440, 470, 17, 34, BARRO, "N", { Passo = 9 })
-		P.degrau(-210, 210, 470, 540, 34, 51, BARRO, "N", { Passo = 10 })
+		P.degrau(-172, 172, 440, 470, 17, 34, BARRO, "N", { Passo = 9, Longe = true })
+		P.degrau(-210, 210, 470, 540, 34, 51, BARRO, "N", { Passo = 10, Longe = true })
 	end)
 
 	-- PLANTAS DOS DEGRAUS ------------------------------------------------------------------
@@ -77,11 +79,14 @@ return function(D)
 				local tipo = (q + (if s > 0 then 2 else 0)) % 5
 				local y = 17.3
 				if tipo < 4 then
-					bloco("Terra", V3(19, 0.5, 40), CF(s * 126, y, zc), "#A66A38", nil, { Sombra = false })
+					bloco("Terra", V3(19, 0.5, 40), CF(s * 126, y, zc), "#A66A38", M.Ground, { Sombra = false })
+					marcado("Lavoura", function()
 					for r = 0, 2 do
+						malha("leira", CF(s * (119.5 + r * 6), y, zc))
 						bloco("Leira", V3(3.6, 0.8, 38), CF(s * (119.5 + r * 6), y + 0.4, zc), "#8C5529", nil, { Sombra = false })
 						for k = 0, 5 do
 							local x, z = s * (119.5 + r * 6), zc - 16 + k * 6.4
+							malha(({ [0] = "milho", "abobora", "cenoura", "girassol" })[tipo], CF(x, y + 0.5, z) * (if tipo == 3 then ANG(0, rad(rnd(-14, 14)), 0) else P.giro()), { V = P.variante(2), S = rnd(0.88, 1.14) })
 							if tipo == 0 then
 								bloco("Milho", V3(0.9, 6.4, 0.9), CF(x, y + 3.6, z), "#5DB536", nil, { Sombra = false })
 								bloco("FolhaMilho", V3(3.6, 0.5, 1), CF(x, y + 3, z) * ANG(0, k, 0), "#79CC45", nil, { Sombra = false })
@@ -101,18 +106,22 @@ return function(D)
 							end
 						end
 					end
+					end)
 				else
 					-- canto do feno com espantalho
 					P.feno(s * 120, y, zc - 10, 0.2)
 					P.feno(s * 121, y, zc - 4, -0.2)
 					P.feno(s * 120.5, y + 3, zc - 7, 0.1)
 					local x, z = s * 124, zc + 8
+					marcado("Espantalho", function()
+					malha("espantalho", CF(x, y, z) * ANG(0, rad(90 * s), 0))
 					bloco("Estaca", V3(0.8, 9, 0.8), CF(x, y + 4.5, z), "#8A5A33")
 					bloco("Bracos", V3(0.8, 0.8, 8), CF(x, y + 6.6, z), "#8A5A33")
 					bloco("Camisa", V3(1.8, 3.8, 4), CF(x, y + 5.8, z), "#3F7FD8")
 					bloco("Cabeca", V3(2.4, 2.4, 2.4), CF(x, y + 9, z), "#EBC98A")
 					bloco("Aba", V3(4.6, 0.5, 4.6), CF(x, y + 10.3, z), "#D8A53E")
 					bloco("Copa", V3(2.4, 1.6, 2.4), CF(x, y + 11.2, z), "#E3B44C")
+					end)
 				end
 				P.pedra(s * rnd(115.5, 118), y, zc + 24, rnd(0.6, 0.9))
 				P.arbusto(s * rnd(116, 118), y, zc - 24.5, rnd(0.9, 1.2))
@@ -157,8 +166,9 @@ return function(D)
 		end
 
 		-- CELEIRO no fim da avenida
-		dentro(grupo("Celeiro"), function()
+		marcado("Celeiro", function()
 			local z = 420
+			malha("celeiro", CF(0, 0, z))
 			local VERM, VERM2, BR = "#E0452F", "#CC3A26", "#FFFFFF"
 			bloco("Corpo", V3(54, 24, 40), CF(0, 12, z), VERM, nil, { Colide = true })
 			for i = -4, 4 do
@@ -187,31 +197,34 @@ return function(D)
 			bloco("SotaoM", V3(9.6, 8.6, 0.5), CF(0, 30.4, z - 20), BR)
 			-- letreiro do jogo em cima do telhado, à vista desde a praia
 			for _, q in { -20, 20 } do
-				bloco("LetreiroPe", V3(1.6, 12, 1.6), CF(q, 44, z - 18), "#5C352F")
+				P.fica(bloco("LetreiroPe", V3(1.6, 12, 1.6), CF(q, 44, z - 18), "#5C352F", M.WoodPlanks))
 			end
 			bloco("LetreiroBorda", V3(62, 12.6, 1.2), CF(0, 51, z - 19.4), "#FFD84A")
+			malha("moldura", CF(0, 44.6, z - 20.2), { P = { 60, 10.8, 1 }, T = "#FFD84A" })
 			local p = bloco("Letreiro", V3(59.6, 10.2, 1.6), CF(0, 51, z - 19.6), "#7A2A20")
 			P.texto(p, "Front", { { T = "PESQUE UM ANIMAL", H = 0.8, Y = 0.5, Cor = "#FFFFFF", Esp = 5 } }, { Ppe = 18, Luz = 0.1 })
 			for k = -7, 7 do
 				for _, y in { 45.2, 56.8 } do
-					bloco("Lampada", V3(1.1, 1.1, 1), CF(k * 4.1, y, z - 20.2), if k % 2 == 0 then "#FFF6C8" else "#FF8A5C", Enum.Material.Neon, { Sombra = false })
+					bloco("Lampada", V3(1.1, 1.1, 1), CF(k * 4.1, y, z - 20.2), if k % 2 == 0 then "#FFF6C8" else "#FF8A5C", Enum.Material.Neon, { Sombra = false }):SetAttribute("Fica", true)
 				end
 			end
 		end)
-		dentro(grupo("Silo"), function()
-			for _, q in { { 46, 424, 46, 1 }, { 64, 432, 38, 0.9 } } do
+		for _, q in { { 46, 424, 46, 1 }, { 64, 432, 38, 0.9 } } do
+			marcado("Silo", function()
+				malha("silo", CF(q[1], 0, q[2]), { P = { q[3], 15 * q[4] } })
 				for k = 0, 5 do
 					P.cil("Torre", 15 * q[4], q[3] / 6, CF(q[1], q[3] / 6 * (k + 0.5), q[2]), if k % 2 == 0 then "#D5DEE8" else "#C2CDD9", nil, { Colide = k == 0 })
 				end
 				for k = 0, 2 do
 					P.cil("Cupula", (15.8 - k * 4.4) * q[4], 2.6, CF(q[1], q[3] + 1.3 + k * 2.4, q[2]), if k % 2 == 0 then "#E2503F" else "#CC3F30")
 				end
-			end
-		end)
+			end)
+		end
 		-- moinhos: um no alto do degrau, virado para a praia, e outro no fundo
 		local function moinho(x, y, z, k, giro)
-			dentro(grupo("Moinho"), function()
+			marcado("Moinho", function()
 				local b = CF(x, y, z) * ANG(0, rad(giro), 0)
+				malha("moinho", b, { S = k })
 				for i = 0, 5 do
 					local l = (15 - i * 1.7) * k
 					bloco("Torre", V3(l, 5.4 * k, l), b * CF(0, (2.7 + i * 5.4) * k, 0), if i % 2 == 0 then "#FFF6E3" else "#F0E0C2")
@@ -221,11 +234,11 @@ return function(D)
 				bloco("Telhado", V3(3.4, 2.6, 3.4) * k, b * CF(0, 39.6 * k, 0), "#D8503C")
 				bloco("Porta", V3(4, 7, 1) * k, b * CF(0, 3.5 * k, -7.3 * k), "#8A5A33")
 				bloco("Janela", V3(2.6, 2.6, 1) * k, b * CF(0, 18 * k, -5 * k), "#8FE3FF")
-				local h = grupo("Helices")
-				h:SetAttribute("Girar", 26)
-				h:SetAttribute("Local", true)
-				dentro(h, function()
+				marcado("Helices", function(h)
+					h:SetAttribute("Girar", 26)
+					h:SetAttribute("Local", true)
 					local c = b * CF(0, 32 * k, -7 * k)
+					malha("helice", c, { S = k })
 					local eixo = P.novo("Part", "Eixo", c * ANG(0, rad(90), 0), V3(3, 2.4, 2.4) * k, "#8A5A33")
 					eixo.Shape = Enum.PartType.Cylinder
 					h.PrimaryPart = eixo
@@ -242,7 +255,8 @@ return function(D)
 		moinho(-152, 34.3, 262, 1.05, -70)
 		moinho(-66, 17.3, 424, 0.9, 0)
 		-- cachoeira na ponta da praia
-		dentro(grupo("Cachoeira"), function()
+		marcado("Cachoeira", function()
+			malha("cachoeira", CF(171, 0, 20.6))
 			for i = 0, 6 do
 				bloco("Agua", V3(1.2, 26, 2.2), CF(170.9, 11, 14 + i * 2.2), if i % 2 == 0 then "#6FD8FF" else "#A8EBFF", nil, { Sombra = false })
 				bloco("Agua", V3(22, 0.5, 2.2), CF(183, 24.5, 14 + i * 2.2), if i % 2 == 0 then "#6FD8FF" else "#A8EBFF", nil, { Sombra = false })
@@ -281,9 +295,39 @@ return function(D)
 			P.arvore(s * 70, 0, 384, 1.05, ROSA)
 			P.cogumelo(s * 56, 0, 350, 1.3)
 		end
+		-- capim, flores e pedrinhas soltas: longe dos caminhos e fora dos cercados
+		for _, s in { -1, 1 } do
+			for i = 0, 62 do
+				local z = 50 + i * 5.6 + rnd(-2, 2)
+				P.capim(s * (12.6 + rnd(0, 4.6)), 0, z, rnd(0.7, 1.15))
+				if i % 2 == 0 then
+					P.capim(s * rnd(106, 111.6), 0, z, rnd(0.9, 1.5))
+				end
+				if i % 9 == 4 then
+					P.flor(s * (13 + rnd(0, 3)), 0, z + 1.6, ({ "#FFFFFF", "#FF6B8A", "#FFD23F", "#C58BFF" })[P.variante(4)])
+				end
+			end
+			for i, z in { 125, 195, 265, 334 } do
+				for k = 0, 11 do
+					P.capim(s * (22 + k * 7.4 + rnd(-2, 2)), 0, z + rnd(-3.4, 3.4), rnd(0.7, 1.2))
+				end
+				P.flor(s * (47 + i * 9), 0, z + 2, "#C58BFF")
+				P.flor(s * (62 + i * 7), 0, z - 2, "#FFFFFF")
+			end
+			for i = 0, 15 do
+				P.capim(s * (44 + i * 4.3 + rnd(-1, 1)), 0, 398 + rnd(-5, 2), rnd(0.9, 1.5))
+				P.capim(s * rnd(18, 110), 0, 49 + rnd(0, 2.4), rnd(0.7, 1.1))
+			end
+			-- capim na beirada dos degraus
+			for i = 0, 26 do
+				P.capim(s * rnd(114.4, 116.6), 17.3, 60 + i * 13 + rnd(-3, 3), rnd(0.9, 1.5))
+				P.capim(s * rnd(140.4, 143), 34.3, 84 + i * 13 + rnd(-3, 3), rnd(1, 1.7))
+			end
+		end
 		-- trator
-		dentro(grupo("Trator"), function()
+		marcado("Trator", function()
 			local c = CF(56, 0, 372) * ANG(0, rad(38), 0)
+			malha("trator", c)
 			bloco("Capo", V3(4.6, 3.6, 8), c * CF(0, 5, -4), "#F0483A", nil, { Colide = true })
 			bloco("Capo", V3(4.8, 1, 8.2), c * CF(0, 5.4, -4), "#FFD34D", nil, { Sombra = false })
 			bloco("Cabine", V3(5.4, 6, 5.6), c * CF(0, 7.4, 2.6), "#F0483A", nil, { Colide = true })

@@ -404,10 +404,10 @@ function T.celeiro(o)
 	return R
 end
 
--- CASA da base: 14.4 x 19, paredes até 9, telhado de duas águas ao longo de Z. Paleta: parede, telha 1, telha 2 ------------------------------
+-- CASA da base: 14.4 x 19, paredes até 9, telhado de duas águas ao longo de Z. O telhado é tingido com a cor da base ------------------------------
 function T.casa(o)
 	local br = cor("#FFF7EA")
-	local parede, t1, t2 = o:Cor(1, "#E0452F"), o:Cor(2, "#F0B429"), o:Cor(3, "#D8912A")
+	local parede, t1, t2 = o:Cor(1, "#E0452F"), o:Cor(2, "#F4F1EC"), o:Cor(3, "#D6CFC6")
 	for _, l in { { 7.4, -9.7, 180, 14.8 }, { -7.4, 9.7, 0, 14.8 }, { -7.4, -9.7, -90, 19.4 }, { 7.4, 9.7, 90, 19.4 } } do
 		o:Alvenaria("Slate", Em(l[1], 0, l[2], 0, l[3], 0), l[4], 1.7, cor("#B4AEB8"), cor("#8F8A98"), { Fora = 0.55, Alt = { 0.8, 0.95 }, Larg = { 1.2, 2.4 }, Treme = 0.1, Chanfro = 0.16 })
 	end
@@ -429,7 +429,7 @@ function T.casa(o)
 		end
 		local comp = 7.2 / cos(ang) + 1.9
 		local q = { vec(s * 8.6, 8.4, 0) - ux * 11, ux, uy, uz }
-		o:Telhas("ClayRoofTiles", q, 22, comp, o:N(14, 8), o:N(8, 4), t1, t2, { Redonda = true })
+		o:Telhas("T_ClayRoofTiles", q, 22, comp, o:N(14, 8), o:N(8, 4), t1, t2, { Redonda = true })
 		o:De("WoodPlanks"):Quad(por(q, 0, 0, -0.1), por(q, 0, comp, -0.1), por(q, 22, comp, -0.1), por(q, 22, 0, -0.1), tom(t2, -0.45))
 		for _, z in { 0.1, 21.9 } do
 			o:Tabua("WoodPlanks", No(q, z, comp / 2, 0, 0, 90, 0), 1, comp, 0.6, br, { Veios = 1 })
@@ -437,7 +437,7 @@ function T.casa(o)
 		o:Tabua("WoodPlanks", No(Em(0, 0, -9.7, 0, 180, 0), s * 6.9, 4.8, 0.1), 1, 9.4, 0.7, br, { Veios = 1 })
 	end
 	-- cumeeira
-	local ct = o:De("ClayRoofTiles")
+	local ct = o:De("T_ClayRoofTiles")
 	for i = 0, o:N(13, 7) do
 		local z = -10.8 + i / o:N(13, 7) * 21.6
 		ct:Tubo({ vec(0, 15.75, z - 0.9), vec(0, 15.9, z + 0.75) }, { 0.62, 0.72 }, varia(t1, o.R(), o.R(), 0.1), { Lados = 7 })

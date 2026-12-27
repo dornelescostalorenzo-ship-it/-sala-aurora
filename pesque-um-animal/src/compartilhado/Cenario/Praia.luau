@@ -764,7 +764,24 @@ function T.portal(o)
 		end
 		o:De("T_Metal"):Torno(Em(x, 14.4, 0), { { 1.5, 0 }, { 1.62, 0.3 }, { 1.3, 1 }, { 0.5, 1.5 }, { 0.5, 1.7 }, { 0, 1.7 } }, o:N(16, 9), NEUTRO)
 		o:De("Foil"):Bola(Em(x, 16.5, 0), 0.62, 0.62, 0.62, cor("#FFD84A"), { U = o:N(12, 8), V = o:N(8, 5) })
-		o:De("T_Fabric"):Recorte(Em(x, 9.2, -1.5, 0, 180, 0), { { -0.9, 2.4 }, { -0.9, -2.2 }, { 0, -1.3 }, { 0.9, -2.2 }, { 0.9, 2.4 } }, 0.12, NEUTRO)
+		do -- bandeirola de pano com dobras
+			local pano = o:De("T_Fabric")
+			local n = o:N(7, 4)
+			local function dobra(sx, t)
+				local y = 11.6 - t * (4.6 - (1 - abs(sx)) * 0.9)
+				return vec(x + sx * 0.95, y, -1.42 - 0.22 * sin(t * 7 + sx * 1.6) * t - 0.1)
+			end
+			for i = 0, n - 1 do
+				local t0, t1 = i / n, (i + 1) / n
+				for k = -1, 0 do
+					local a, b, c, d = dobra(k + 1, t1), dobra(k, t1), dobra(k, t0), dobra(k + 1, t0)
+					local cc = tom(NEUTRO, -0.05 - 0.09 * ((i + k) % 2))
+					pano:Quad(a, b, c, d, cc)
+					pano:Quad(d + Z * 0.05, c + Z * 0.05, b + Z * 0.05, a + Z * 0.05, tom(cc, -0.12))
+				end
+			end
+			o:De("Wood"):Tubo({ vec(x - 1.3, 11.65, -1.5), vec(x + 1.3, 11.65, -1.5) }, 0.12, cor("#7A4E2E"), { Lados = 6 })
+		end
 		o:De("Foil"):Recorte(Em(x, 10, -1.6, 0, 180, 0), Malha.Estrela(5, 0.5, 0.22), 0.1, cor("#FFD84A"))
 		-- lampião
 		o:De("Metal"):Tubo(Malha.Suave({ vec(x + s * 0.9, 7.4, 0), vec(x + s * 2, 8.2, 0), vec(x + s * 2.4, 7.4, 0) }, 3), 0.12, cor("#3B3F48"), { Lados = 5 })
@@ -877,11 +894,77 @@ function T.vaga(o, v)
 	end
 	local m = o:De("Fabric")
 	m:Torno(Em(0, 0, 0, 0, 45, 0), { { 4.5, 0.02 }, { 4.1, 0.26 }, { 0, 0.34 } }, 4, tom(palha, -0.14))
-	for i = 1, o:N(70, 22) do
+	for i = 1, o:N(34, 10) do
 		local x, z = (R() - 0.5) * 6.2, (R() - 0.5) * 6.2
 		local a = R() * 2 * pi
 		local d = unit(vec(sin(a), 0.12 + R() * 0.24, cos(a)))
-		m:Lasca(vec(x, 0.26 + R() * 0.12, z), d, unit(Y - d * d.y), 0.9 + R() * 0.8, 0.17, 0.07, 0.02, varia(tom(palha, -0.06), R(), R(), 0.14), varia(tom(palha, 0.26), R(), R(), 0.12), true)
+		m:Lasca(vec(x, 0.26 + R() * 0.12, z), d, unit(Y - d * d.y), 1.2 + R() * 1, 0.24, 0.07, 0.02, varia(tom(palha, -0.06), R(), R(), 0.14), varia(tom(palha, 0.26), R(), R(), 0.12), true)
+	end
+end
+
+-- ESPUMA: cordão de bolhas que lambe a pedra. 8 ao longo de X, linha d'água em y = 0. Paleta: cor, "neon" para acender -------------------------------------------
+function T.espuma(o, v)
+	local R = o.R
+	local c = o:Cor(1, "#FFFFFF")
+	local m = o:De(if o.C[2] == "neon" then "Neon" else "SmoothPlastic")
+	local n = o:N(9, 5)
+	for i = 0, n - 1 do
+		local t = (i + 0.5) / n
+		local x = (t - 0.5) * 8.4
+		local gordo = 0.55 + sin(t * pi) * 0.5 + R() * 0.35
+		local z = sin(t * 5 + v * 2) * 0.35 + (R() - 0.5) * 0.4
+		m:Bola(Em(x, -0.06, z, 0, R() * 360, 0), gordo, 0.34 + R() * 0.22, gordo * (0.7 + R() * 0.3), varia(c, R(), R(), 0.06), { U = o:N(7, 6), V = o:N(3, 2), De = -8 })
+	end
+	for i = 1, o:N(5, 1) do
+		local x, z = (R() - 0.5) * 8.6, -0.9 - R() * 1.1
+		local r = 0.16 + R() * 0.22
+		m:Bola(Em(x, -0.02, z), r, r * 0.7, r, c, { U = 5, V = 2, De = 0 })
+	end
+end
+
+-- DUNA: montinho de areia riscado pelo vento. ~11 x 6. Variante 2 tem capim; 3, conchinhas ----------------------------------------------------------------------------
+function T.duna(o, v)
+	local R = o.R
+	local areia, sombra = cor("#F8E2A4"), cor("#DDBB70")
+	local m = o:De("Sand")
+	local nx, nz = o:N(16, 8), o:N(10, 5)
+	local L, F = 5.6, 3.1
+	local fase = v * 1.7
+	local function alt(u, w)
+		local r = (u / 1) ^ 2 + (w / 1) ^ 2
+		if r >= 1 then
+			return -0.02
+		end
+		local k = (1 - r) ^ 1.4
+		return k * (0.95 + 0.3 * sin(u * 2 + fase)) + k * 0.09 * sin(u * 15 + w * 5 + fase)
+	end
+	local function ponto(i, j)
+		-- grade redonda: aperta as pontas para a borda sair oval
+		local u, w = i / nx * 2 - 1, j / nz * 2 - 1
+		local uu, ww = u * math.sqrt(1 - w * w / 2), w * math.sqrt(1 - u * u / 2)
+		local h = alt(uu, ww)
+		return vec(uu * L, h, ww * F), h
+	end
+	for i = 0, nx - 1 do
+		for j = 0, nz - 1 do
+			local a, ha = ponto(i, j)
+			local b = ponto(i, j + 1)
+			local c, hc = ponto(i + 1, j + 1)
+			local d = ponto(i + 1, j)
+			local risco = sin((i + 0.5) / nx * 26 + (j + 0.5) / nz * 6 + fase)
+			local k = mistura(sombra, areia, 0.45 + 0.35 * (ha + hc) * 0.5 + risco * 0.2)
+			m:Quad(a, b, c, d, varia(k, R(), R(), 0.05))
+		end
+	end
+	if v == 2 then
+		for i = 1, o:N(4, 2) do
+			o:Capim("Grass", vec((R() - 0.5) * 5, 0.4, (R() - 0.5) * 2), 0.5, 1.7, 0.17, o:N(8, 4), cor("#7FA04A"), cor("#DDE08A"))
+		end
+	elseif v == 3 then
+		for i = 1, o:N(5, 2) do
+			local a = R() * 2 * pi
+			o:Rocha("Slate", vec(sin(a) * (3 + R() * 2.4), 0.1, cos(a) * (1.8 + R())), 0.3 + R() * 0.3, 0.2, 0.28 + R() * 0.2, varia(cor("#CDBFAE"), R(), R(), 0.2), nil, 0.2)
+		end
 	end
 end
 

@@ -1,7 +1,9 @@
 --!nonstrict
 --[[
-	O mar que se mexe: um tapete de ladrilhos em volta da câmera que sobe e desce por cima da
-	água parada do mapa. Nas bordas do tapete os ladrilhos afundam, então não se vê a emenda.
+	O mar que se mexe. Em volta da câmera corre um tapete de malhas facetadas (Cenario/Mar.luau): como a onda se
+	repete na borda de cada ladrilho, basta deslizar o tapete e dar a volta. No PC vão duas camadas em sentidos
+	opostos, e as cristas de uma furam a outra. Mais longe fica a água parada do mapa.
+	Sem malhas (Fabrica.Modo "nenhum"), o tapete é de blocos que sobem e descem.
 	As cores vêm do próprio mapa (cada área tem a sua) e podem ser tingidas pelo clima e pelas cinemáticas.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +12,9 @@ local UserInputService = game:GetService("UserInputService")
 local C = ReplicatedStorage:WaitForChild("Compartilhado")
 local Areas = require(C.Areas)
 local Config = require(C.Config)
+local Fabrica = require(C.Fabrica)
+local Mare = require(C.Cenario.Mare)
+local Catalogo = require(C.Cenario)
 local Peca = require(C.Peca)
 
 local Ondas = { Forca = 1 }
@@ -32,6 +37,7 @@ local tinta: Color3?, forcaTinta = nil, 0
 local versao = 0
 local tempo, conta = 0, 0
 local calma: Vector3?, raioCalma = nil, 0
+local malha: any = nil -- tapete de malhas, quando existir
 
 local function tingir(c: Color3): Color3
 	return if tinta and forcaTinta > 0.01 then c:Lerp(tinta, forcaTinta) else c
@@ -46,8 +52,162 @@ local function altura(x: number, z: number): number
 	return h
 end
 
+-- TAPETE DE MALHAS -----------------------------------------------------------------------------------------------------
+local LARG = Mare.Largura
+local NC = math.ceil(MEIA * 2 / LARG) + 1
+local ATRAS, FRENTE = 70, if celular then 230 else 400 -- até onde o tapete vai, a partir da câmera
+local fileiras: { any } = {} -- { Z (meio), F (fundo), A (área), C (cores) } do raso ao cósmico
+
+local function marcarFileiras()
+	for _, a in Areas.Lista do
+		local ini, fim = if a.Ordem == 1 then Config.LinhaVermelhaZ - COSTA else a.Inicio, a.Fim
+		local n = math.max(1, math.floor((fim - ini) / 36 + 0.5))
+		for i = 1, n do
+			table.insert(fileiras, { Z = Config.LinhaVermelhaZ - ini - (i - 0.5) * (fim - ini) / n, F = (fim - ini) / n, A = a })
+		end
+	end
+end
+
+-- quanto a onda aparece num ponto: some perto do lugar calmo
+local function forcaEm(x: number, z: number): number
+	if not calma then
+		return Ondas.Forca
+	end
+	local d = math.sqrt((x - calma.X) ^ 2 + (z - calma.Z) ^ 2)
+	return Ondas.Forca * math.clamp((d - raioCalma - 4) / 26, 0.05, 1)
+end
+
+local function camada(pasta: Instance, molde, vel: number, dy: number, clara: number, nf: number)
+	local c = { Vel = vel, Dy = dy, Clara = clara, Moldes = molde.Pecas, Fileiras = {} }
+	for s = 1, nf do
+		local f = { Vez = -1, Ladrilhos = {} }
+		for k = 1, NC do
+			local l = { Amp = -1, Pecas = {} }
+			for i, d in molde.Pecas do
+				local p = d.Parte:Clone()
+				p.Name = "Mar"
+				p.CastShadow = false
+				p.Anchored = true
+				p.CFrame = CF(0, -300, 0)
+				p.Reflectance = if d.Tinge and p.Transparency < 0.1 then 0.06 else 0
+				p.Parent = pasta
+				l.Pecas[i] = p
+				table.insert(malha.Pecas, p)
+			end
+			f.Ladrilhos[k] = l
+		end
+		c.Fileiras[s] = f
+	end
+	return c
+end
+
+local function tingirFileira(c, f, r)
+	local base = cores[r.A.Id]
+	if not base then
+		return
+	end
+	local cor = tingir(base[1]:Lerp(base[2], 0.5)):Lerp(Color3.new(1, 1, 1), c.Clara)
+	for _, l in f.Ladrilhos do
+		for i, d in c.Moldes do
+			if d.Tinge then
+				l.Pecas[i].Color = cor
+			end
+		end
+	end
+end
+
+local function passoMalha()
+	local cam = workspace.CurrentCamera.CFrame.Position
+	local nf = malha.N
+	-- primeira fileira à vista
+	local r0 = 1
+	while r0 < #fileiras and fileiras[r0].Z - fileiras[r0].F / 2 > cam.Z + ATRAS do
+		r0 += 1
+	end
+	r0 = math.clamp(r0, 1, math.max(1, #fileiras - nf + 1))
+	local n = 0
+	for _, c in malha.Camadas do
+		local corre = (tempo * c.Vel) % LARG
+		for s = 1, nf do
+			local vez = r0 + (s - r0) % nf
+			local r = fileiras[vez]
+			local f = c.Fileiras[s]
+			local nova = f.Vez ~= vez or f.V ~= versao
+			if nova and r then
+				f.Vez, f.V = vez, versao
+				tingirFileira(c, f, r)
+			end
+			local y = LISO + c.Dy + math.sin(tempo * 0.8 + vez * 0.9) * 0.1 * Ondas.Forca
+			for k, l in f.Ladrilhos do
+				local x = -MEIA - LARG + corre + (k - 0.5) * LARG
+				local amp = if r then forcaEm(x, r.Z) else 0.05
+				if nova or math.abs(l.Amp - amp) > 0.04 then
+					l.Amp = amp
+					for i, d in c.Moldes do
+						l.Pecas[i].Size = V3(d.Tam.X, math.max(d.Tam.Y * amp, 0.05), d.Tam.Z * (if r then r.F / 36 else 1))
+					end
+				end
+				for _, d in c.Moldes do
+					n += 1
+					malha.CF[n] = if r then CF(x + d.Pos.X, y + d.Pos.Y * l.Amp, r.Z + d.Pos.Z * r.F / 36) else CF(0, -300, 0)
+				end
+			end
+		end
+	end
+	workspace:BulkMoveTo(malha.Pecas, malha.CF, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+local function vestirMalha(pasta: Folder)
+	local function pedir(v: number, q: number)
+		return Fabrica.Molde(`mar;{v};{q}`, 2, function()
+			return Catalogo.Modelar("mar", v, q)
+		end, { Fixo = true })
+	end
+	local q = if celular then 1 else 2
+	local p1 = pedir(1, q)
+	local p2 = if celular then nil else pedir(2, 1)
+	Fabrica.Quando(p1, function(m1)
+		if not m1 then
+			return
+		end
+		local function montar(m2)
+			local nf = math.min(#fileiras, math.ceil((ATRAS + FRENTE) / 36))
+			malha = { N = nf, Pecas = {}, CF = {}, Camadas = {} }
+			local camadas = { camada(pasta, m1, 2.3, 0, 0.12, nf) }
+			if m2 then
+				table.insert(camadas, camada(pasta, m2, -3.6, -0.06, 0.4, nf))
+			end
+			malha.Camadas = camadas
+			for _, p in pecas do
+				p:Destroy()
+			end
+			table.clear(pecas)
+			table.clear(celulas)
+			for _, a in parados do -- o xadrez da água parada sai: fica uma cor só ao longe
+				if a.P.Name == "AguaXadrez" then
+					a.P.Transparency = 1
+				end
+			end
+		end
+		if p2 then
+			Fabrica.Quando(p2, montar)
+		else
+			montar(nil)
+		end
+	end)
+end
+
 -- Altura da superfície num ponto (para boias e barcos).
 function Ondas.Altura(x: number, z: number): number
+	if malha then
+		for _, r in fileiras do
+			if z <= r.Z + r.F / 2 and z > r.Z - r.F / 2 then
+				local u = ((x + MEIA + LARG - tempo * 2.3) / LARG) % 1
+				return LISO + Mare.Altura(u, (z - r.Z) / r.F + 0.5) * Mare.Alto * forcaEm(x, z)
+			end
+		end
+		return LISO
+	end
 	return LISO + altura(x, z)
 end
 
@@ -83,6 +243,9 @@ local function passo(dt: number)
 	local cam = workspace.CurrentCamera.CFrame
 	if cam.Position.Z > 190 then
 		return -- lá no fundo da fazenda o mar mal aparece
+	end
+	if malha then
+		return passoMalha()
 	end
 	local olhar = cam.LookVector * V3(1, 0, 1)
 	olhar = if olhar.Magnitude > 0.05 then olhar.Unit else V3(0, 0, -1)
@@ -166,6 +329,8 @@ function Ondas.Iniciar()
 		pecas[i] = p
 	end
 	pasta.Parent = workspace
+	marcarFileiras()
+	vestirMalha(pasta)
 	RunService.RenderStepped:Connect(passo)
 end
 

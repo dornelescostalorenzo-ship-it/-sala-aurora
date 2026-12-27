@@ -369,9 +369,51 @@ function ESTILO.cosmico(o, L, H, aba, c0, c1, topo, franja)
 	franjaVerde(o, L, H, aba, franja, tom(topo, 0.35), "Foil")
 end
 
+-- de muito longe: só o relevo em facetas e a franja em dentes, umas cem faces por módulo
+local EM_PE = { gelo = true, basalto = true, abismo = true, cosmico = true }
+local function deLonge(o, estilo, L, H, aba, c0, c1, topo, franja)
+	local R = o.R
+	local m = o:De("SmoothPlastic")
+	local pe = EM_PE[estilo]
+	local nx, ny = if pe then 12 else 6, if pe then 2 else max(2, floor(H / 8 + 0.5))
+	local g = {}
+	for j = 0, ny do
+		g[j] = {}
+		for i = 0, nx do
+			local ponta = i == 0 or i == nx
+			local x = -L / 2 + i / nx * L + (if ponta then 0 else (R() - 0.5) * L / nx * 0.5)
+			local y = j / ny * (H - 0.5) + (if j == 0 or j == ny then 0 else (R() - 0.5) * H / ny * 0.5)
+			g[j][i] = vec(x, y, if ponta then -0.8 elseif pe then -0.2 - (i % 2) * 1.5 else -0.2 - R() * 1.5)
+		end
+	end
+	for j = 0, ny - 1 do
+		for i = 0, nx - 1 do
+			local a, b, c, d = g[j][i + 1], g[j][i], g[j + 1][i], g[j + 1][i + 1]
+			local k = mistura(c0, c1, if (i + j) % 2 == 0 then 0.15 else 0.8)
+			m:Tri(a, b, c, varia(k, R(), R(), 0.1))
+			m:Tri(a, c, d, varia(k, R(), R(), 0.1))
+		end
+	end
+	local f = o:De(if estilo == "basalto" then "Neon" elseif estilo == "gelo" then "Snow" else "Grass")
+	local n = 10
+	for i = 0, n - 1 do
+		local x0, x1 = -L / 2 + i / n * L, -L / 2 + (i + 1) / n * L
+		local z = -aba - 0.2
+		local c = varia(if estilo == "gelo" then topo else mistura(franja, topo, R() * 0.6), R(), R(), 0.08)
+		if estilo == "basalto" then
+			c = franja
+		end
+		f:Quad(vec(x1, H - 1, z), vec(x0, H - 1, z), vec(x0, H + 0.4, z + 0.2), vec(x1, H + 0.4, z + 0.2), c)
+		f:Tri(vec(x1, H - 1, z), vec((x0 + x1) / 2 + R() - 0.5, H - 2 - R() * 3.6, z + 0.3), vec(x0, H - 1, z), c)
+	end
+end
+
 function T.parede(o)
 	local p = o.P
 	local L, H = tonumber(p[1]) :: number, tonumber(p[2]) :: number
+	if o.Q == 0 then
+		return deLonge(o, p[3] or "barro", L, H, tonumber(p[4] or "1.3"), o:Cor(1, "#CC8E52"), o:Cor(2, "#BD7E43"), o:Cor(3, "#5FCB35"), o:Cor(4, "#4DB429"))
+	end
 	ESTILO[p[3] or "barro"](o, L, H, tonumber(p[4] or "1.3"), o:Cor(1, "#CC8E52"), o:Cor(2, "#BD7E43"), o:Cor(3, "#5FCB35"), o:Cor(4, "#4DB429"))
 end
 
