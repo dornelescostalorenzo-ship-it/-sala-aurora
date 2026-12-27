@@ -1,7 +1,8 @@
 --!nonstrict
--- Junta tudo que acontece depois de puxar: escada da sorte → cinemática da raridade → ficha do animal.
+-- Junta tudo que acontece depois de puxar: escada da sorte → cinemática da raridade → letreiro final.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local C = ReplicatedStorage:WaitForChild("Compartilhado")
 local Animais = require(C.Animais)
 local Raridades = require(C.Raridades)
@@ -39,7 +40,9 @@ local function rodar(palco, cena, pular: () -> boolean): boolean
 	return certo
 end
 
--- r = resposta de "Puxar"; auto = segundos para fechar a ficha sozinha (pesca automática)
+local TECLAS = { [Enum.KeyCode.Space] = true, [Enum.KeyCode.Return] = true, [Enum.KeyCode.F] = true, [Enum.KeyCode.ButtonA] = true, [Enum.KeyCode.ButtonR2] = true }
+
+-- r = resposta de "Puxar"; auto = segundos para fechar o letreiro sozinho (pesca automática)
 function Revelar.Tocar(r, auto: number?)
 	Revelar.Ativa = true
 	local animal = Animais.PorId[r.Animal]
@@ -50,13 +53,19 @@ function Revelar.Tocar(r, auto: number?)
 		completa = false
 	end
 
-	-- a tela inteira vira botão: o toque acelera, pula ou fecha
+	-- a tela inteira vira botão: o toque acelera, pula ou fecha (espaço e botão A também)
 	local toques, inicio = 0, os.clock()
-	local captura = Kit.Novo("TextButton", { Name = "Captura", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 1, Parent = Kit.Topo })
-	captura.Visible = completa or not auto -- na pesca automática o menu continua usável
-	captura.Activated:Connect(function()
+	local function toque()
 		if os.clock() - inicio > 0.4 then -- ignora o resto dos toques em "PUXAR!"
 			toques += 1
+		end
+	end
+	local captura = Kit.Novo("TextButton", { Name = "Captura", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 1, Parent = Kit.Topo })
+	captura.Visible = completa or not auto -- na pesca automática o menu continua usável
+	captura.Activated:Connect(toque)
+	local teclado = UserInputService.InputBegan:Connect(function(i, usado)
+		if not usado and TECLAS[i.KeyCode] then
+			toque()
 		end
 	end)
 	local function tocou(n: number?): () -> boolean
@@ -70,30 +79,26 @@ function Revelar.Tocar(r, auto: number?)
 	local raiz = char and char:FindFirstChild("HumanoidRootPart")
 	local palco = Palco.Novo({ Animal = r.Animal, Mutacao = r.Mutacao, Fator = r.Fator, X = raiz and raiz.Position.X or 0 })
 	Camera.Tomar()
-	if raiz then
-		local p = raiz.Position
-		Camera.Ir(CFrame.lookAt(p + Vector3.new(5, 5.5, 11), palco.S + Vector3.new(0, 4, 0)), 0.55, 66, Enum.EasingStyle.Sine)
-	end
 	Sons.Abafar(if rar.Ordem >= 5 then 0.15 else 0.5, 0.4)
-	Escada.Subir({ Animal = r.Animal, Area = r.Area, Ponto = palco.S, Rapida = not completa, Pular = tocou() })
+	-- do lendário para cima são dois toques: ninguém perde um primordial por dedo nervoso
+	local vezes = if rar.Ordem >= 5 then 2 else 1
+	local dica
+	if completa then
+		dica = Kit.Texto({ Nome = "Pular", Texto = if vezes == 1 then "PULAR >>" else "TOQUE 2X PARA PULAR >>", Max = 26, Ital = true, Esp = 3.5, Alinhar = "Dir", Tam = UDim2.fromOffset(420, 34), Pos = UDim2.new(1, -20, 1, -16), Ancora = Vector2.new(1, 1), Z = 2, Pai = Kit.Topo })
+	end
+	Escada.Subir(palco, { Area = r.Area, Rapida = not completa, Pular = tocou() })
 
 	if completa then
-		-- do lendário para cima são dois toques: ninguém perde um primordial por dedo nervoso
-		local n = if rar.Ordem >= 5 then 2 else 1
-		local dica = Kit.Texto({ Nome = "Dica", Texto = if n == 1 then "toque para pular" else "toque 2x para pular", Max = 20, Tam = UDim2.fromOffset(260, 28), Pos = UDim2.new(0.5, 0, 1, -14), Ancora = Vector2.new(0.5, 1), Z = 2, Pai = Kit.Topo })
-		dica.TextTransparency = 0.35
-		if not rodar(palco, CENAS[rar.Id], tocou(n)) then
+		if not rodar(palco, CENAS[rar.Id], tocou(vezes)) then
 			palco:Cortar()
 		end
 		dica:Destroy()
 	else
-		palco:Bicho(5.6)
-		palco:Por(Vector3.new(0, -8, 0))
-		palco:Respingo(Vector3.new(0, 0.1, 0), 1.6)
-		palco:Som("agua")
+		palco:Prato()
 	end
 	palco:Heroi(0.45)
-	Cartao.Mostrar(r, tocou(), auto)
+	Cartao.Mostrar(r, tocou, auto)
+	teclado:Disconnect()
 	captura:Destroy()
 	palco:Limpar()
 	Sons.Abafar(1, 0.8)

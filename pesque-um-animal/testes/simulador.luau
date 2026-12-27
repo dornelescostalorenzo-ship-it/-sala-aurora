@@ -2961,6 +2961,11 @@ function Simulador.exportarPecas(raiz, filtro)
 						item.l = { corHex(lerProp(me, "Color")), num(lerProp(me, "Range")), num(lerProp(me, "Brightness")) }
 					end
 				end
+				local dono = d._.pai
+				local realce = dono and dono:FindFirstChildOfClass("Highlight")
+				if realce and lerProp(realce, "Enabled") ~= false then
+					item.h = corHex(lerProp(realce, "OutlineColor"))
+				end
 				for _, g2 in d._.f do
 					if g2._.c.Nome == "SurfaceGui" or g2._.c.Nome == "BillboardGui" then
 						item.g = item.g or {}

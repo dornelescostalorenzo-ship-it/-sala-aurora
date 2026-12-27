@@ -67,14 +67,16 @@ function Animador.Novo(modelo: Model)
 			end
 		end
 	end
-	return setmetatable({ Modelo = modelo, Juntas = juntas, Fase = math.random() * 20 }, Animador)
+	return setmetatable({ Modelo = modelo, Juntas = juntas, Fase = math.random() * 20, Escala = 1 }, Animador)
 end
 
 function Animador:Passo(t: number, vigor: number?)
 	t += self.Fase
 	local v = vigor or 1
+	local e = self.Escala -- muda enquanto o animal cresce ou encolhe em cena
 	for _, j in self.Juntas do
-		j.Solda.C0 = j.C0 * j.Fn(t, v, j.Lado, j.Num)
+		local c = if e == 1 then j.C0 else CF(j.C0.Position * e) * j.C0.Rotation
+		j.Solda.C0 = c * j.Fn(t, v, j.Lado, j.Num)
 	end
 end
 

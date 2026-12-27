@@ -318,6 +318,14 @@ function Kit.Iniciar()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(ajustar)
 end
 
+-- Largura e altura da tela inteira na medida da interface (para desenhar linhas de ponta a ponta).
+function Kit.Medida(): (number, number)
+	local cam = workspace.CurrentCamera
+	local v = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	local e = Kit.Escala or 1
+	return math.max(v.X / e, 640), math.max(v.Y / e, 360)
+end
+
 -- JANELAS ----------------------------------------------------------------------------------------
 local janelas = {}
 local aberta: any = nil

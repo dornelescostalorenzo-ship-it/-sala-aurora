@@ -1,6 +1,10 @@
 --!nonstrict
--- Ficha do animal fisgado: nome, raridade, chance, peso, renda e para onde ele foi.
+--[[
+	O letreiro final da pescaria: raridade batendo letra por letra, o nome caindo na tela, a chance,
+	o peso e a renda contando até o valor certo. Fica embaixo, com o animal inteiro em cima.
+]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local C = ReplicatedStorage:WaitForChild("Compartilhado")
 local Animais = require(C.Animais)
 local Formatar = require(C.Formatar)
@@ -9,83 +13,129 @@ local Mutacoes = require(C.Mutacoes)
 local Raridades = require(C.Raridades)
 local Estado = require(script.Parent.Estado)
 local Kit = require(script.Parent.Kit)
+local Letras = require(script.Parent.Letras)
 local Sons = require(script.Parent.Sons)
 
 local Cartao = {}
 local Novo = Kit.Novo
+local BRANCO = Color3.new(1, 1, 1)
 
-local function linha(pai, ordem: number, icone: string, texto: string, cor: Color3?)
-	local f = Novo("Frame", { Name = "Linha", Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, LayoutOrder = ordem, Parent = pai })
-	Kit.Texto({ Texto = icone, Max = 26, Borda = false, Tam = UDim2.fromOffset(40, 36), Pai = f })
-	Kit.Texto({ Texto = texto, Max = 24, Cor = cor or Kit.Cor.Texto, Borda = false, Alinhar = "Esq", Tam = UDim2.new(1, -48, 1, 0), Pos = UDim2.fromOffset(46, 0), Pai = f })
-	return f
+local function embaixo(y: number, alt: number, larg: number?)
+	return { Tam = UDim2.fromOffset(larg or 1000, alt), Pos = UDim2.new(0.5, 0, 1, y), Ancora = Vector2.new(0.5, 0.5) }
 end
 
-local function selo(pai, texto: string, cor: Color3, x: number, y: number, giro: number)
-	local s = Kit.Caixa({ Nome = "Selo", Tam = UDim2.fromOffset(132, 42), Pos = UDim2.new(x, 0, y, 0), Ancora = Vector2.new(0.5, 0.5), Cor = cor, Canto = 12, Z = 6, Pai = pai })
-	s.Rotation = giro
-	Kit.Texto({ Texto = texto, Max = 26, Tam = UDim2.new(1, -12, 0.84, 0), Pos = UDim2.new(0, 6, 0.08, 0), Z = 6, Pai = s })
-	local e = Novo("UIScale", { Scale = 2.4, Parent = s })
-	Kit.Anima(e, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+-- Palavra grande e torta ao lado do animal ("NOVO!", "GIGANTE!"...).
+local function selo(pai, texto: string, sub: string?, cor: Color3, x: number, y: number, giro: number)
+	local s = Novo("Frame", { Name = "Selo", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromOffset(300, 100), Rotation = giro, ZIndex = 6, Parent = pai }, { Novo("UIScale", { Scale = 2.6 }) })
+	local t = Kit.Texto({ Texto = texto, Max = 58, Ital = true, Esp = 6, Tam = UDim2.fromScale(1, if sub then 0.62 else 1), Z = 6, Pai = s })
+	Kit.Gradiente(cor:Lerp(BRANCO, 0.5), cor).Parent = t
+	if sub then
+		Kit.Texto({ Nome = "Sub", Texto = sub, Max = 32, Ital = true, Esp = 4, Tam = UDim2.fromScale(1, 0.36), Pos = UDim2.fromScale(0, 0.62), Z = 6, Pai = s })
+	end
+	Kit.Anima(s.UIScale, 0.24, { Scale = 1 }, Enum.EasingStyle.Quad)
+	Sons.Tocar("batida", { Tom = 1.5, Vol = 0.6 })
 	return s
 end
 
 --[[ r = resposta do servidor (Animal, Mutacao, Fator, Novo, Recorde, Perfeito, NoCercado, Vendido).
-	fechar: função que devolve true quando o jogador tocou; auto: segundos para fechar sozinho. ]]
-function Cartao.Mostrar(r, fechar: () -> boolean, auto: number?)
-	local continuar = false
+	novoToque: cria uma função que devolve true quando o jogador tocar de novo; auto: segundos para fechar sozinho. ]]
+function Cartao.Mostrar(r, novoToque: () -> () -> boolean, auto: number?)
 	local a = Animais.PorId[r.Animal]
 	local rar = Raridades.PorId[a.Raridade]
 	local cor = Raridades.CorTexto(rar.Id)
 	local mut = r.Mutacao and Mutacoes.PorId[r.Mutacao]
-	local fora = UDim2.new(1, 460, 0.52, 0)
-	local dentro = UDim2.new(1, -30, 0.52, 0)
-	local alto = 398 + (if mut then 36 else 0)
-	local f = Kit.Caixa({ Nome = "Cartao", Tam = UDim2.fromOffset(410, alto), Pos = fora, Ancora = Vector2.new(1, 0.5), Cor = Kit.Cor.Creme, Canto = 24, Esp = 5, Borda = cor, Z = 3, Pai = Kit.Topo })
-	local faixa = Kit.Caixa({ Nome = "Faixa", Tam = UDim2.new(1, -56, 0, 50), Pos = UDim2.new(0.5, 0, 0, -24), Ancora = Vector2.new(0.5, 0), Cor = rar.Cor, Canto = 16, Esp = 4, Z = 4, Pai = f })
-	Novo("UIGradient", { Color = ColorSequence.new(rar.Cor2:Lerp(Color3.new(1, 1, 1), 0.2), Color3.new(1, 1, 1)), Rotation = 90, Parent = faixa })
-	Kit.Texto({ Texto = Formatar.Maiusculas(rar.Nome), Max = 32, Esp = 3, Tam = UDim2.new(1, -20, 0.84, 0), Pos = UDim2.new(0, 10, 0.08, 0), Z = 5, Pai = faixa })
-	Kit.Texto({ Nome = "NomeAnimal", Texto = a.Nome, Max = 38, Cor = Kit.Cor.Branco, Esp = 3.5, Tam = UDim2.new(1, -40, 0, 52), Pos = UDim2.fromOffset(20, 34), Pai = f })
-	Kit.Texto({ Texto = a.Texto, Max = 19, Cor = Kit.Cor.Texto, Borda = false, Tam = UDim2.new(1, -48, 0, 50), Pos = UDim2.fromOffset(24, 88), Pai = f })
+	local veloz = auto ~= nil and rar.Ordem < 5
+	local f = Novo("Frame", { Name = "Cartao", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Parent = Kit.Topo })
+	Novo("Frame", { Name = "Sombra", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1.2, 0, 0, 330), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Parent = f }, {
+		Novo("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.6), NumberSequenceKeypoint.new(1, 0.12) }) }),
+	})
 
-	local corpo = Novo("Frame", { Name = "Dados", BackgroundTransparency = 1, Position = UDim2.fromOffset(34, 146), Size = UDim2.new(1, -60, 0, 190), Parent = f }, { Novo("UIListLayout", { Padding = UDim.new(0, 0), SortOrder = Enum.SortOrder.LayoutOrder }) })
-	linha(corpo, 1, "🎲", Formatar.Chance(a.Chance), cor:Lerp(Color3.new(0, 0, 0), 0.25))
-	linha(corpo, 2, "⚖️", Formatar.Peso(Formulas.Peso(a.Id, r.Fator)) .. (if r.Recorde and not r.Novo then "  (recorde!)" else ""))
+	-- raridade e nome
+	local topo = if mut then -286 else -252
+	local titulo = Letras.Nova({ Texto = Formatar.Maiusculas(rar.Nome), Cor = cor, Cor2 = rar.Cor2, Max = 50, Esp = 5, Pos = UDim2.new(0.5, 0, 1, topo), Z = 4, Pai = f })
+	local nome = Letras.Nova({ Texto = Formatar.Maiusculas(a.Nome), Max = 84, Esp = 6.5, Pos = UDim2.new(0.5, 0, 1, topo + 64), Z = 5, Pai = f })
+	local t1 = Letras.Bater(titulo, if veloz then 0.01 else 0.035, not veloz)
+	task.wait(if veloz then 0.02 else math.min(t1 * 0.6, 0.3))
+	local t2 = Letras.Cair(nome, if veloz then 0.01 else 0.03, true)
+	task.wait(if veloz then 0.05 else math.min(t2 * 0.5, 0.4))
 	if mut then
-		linha(corpo, 3, mut.Icone, `{mut.Nome}: rende {Formatar.Numero(mut.Mult)}x`, mut.Cor:Lerp(Color3.new(0, 0, 0), 0.3))
+		local m = Kit.Texto({ Nome = "Mutacao", Texto = `{mut.Icone} {Formatar.Maiusculas(mut.Nome)} · RENDE {Formatar.Numero(mut.Mult)}X`, Max = 32, Ital = true, Esp = 4, Z = 5, Pai = f, Tam = embaixo(0, 38).Tam, Pos = UDim2.new(0.5, 0, 1, -164), Ancora = Vector2.new(0.5, 0.5) })
+		Kit.Gradiente(mut.Cor:Lerp(BRANCO, 0.6), mut.Cor:Lerp(BRANCO, 0.12)).Parent = m
+		Kit.Anima(Novo("UIScale", { Scale = 0.2, Parent = m }), 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	end
+
+	-- chance · peso · renda, contando
+	local fila = Novo("Frame", { Name = "Dados", BackgroundTransparency = 1, Size = UDim2.fromOffset(1100, 46), Position = UDim2.new(0.5, 0, 1, -122), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 5, Parent = f }, {
+		Novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	local kg = Formulas.Peso(a.Id, r.Fator)
 	local renda = Formulas.Renda(a.Id, r.Mutacao, r.Fator) * (Estado.Dados.MultDinheiro or 1)
-	linha(corpo, 4, "💵", Formatar.Dinheiro(renda) .. " por segundo", Color3.fromRGB(38, 140, 60))
-	local destino = if r.Vendido then `Vendido por {Formatar.Dinheiro(r.Vendido)}` elseif r.NoCercado then "Já está no seu cercado" else "Guardado na mochila"
-	linha(corpo, 5, if r.Vendido then "🪙" elseif r.NoCercado then "🏡" else "🎒", destino)
+	local dados = {
+		{ Larg = 340, Cor = cor:Lerp(BRANCO, 0.12), Texto = function(s)
+			return Formatar.Maiusculas(Formatar.Chance(math.max(1, a.Chance ^ s)))
+		end },
+		{ Larg = 230, Cor = Kit.Cor.Ciano, Texto = function(s)
+			return Formatar.Peso(math.max(0.1, kg * s ^ 2))
+		end },
+		{ Larg = 300, Cor = Kit.Cor.Dinheiro, Texto = function(s)
+			return "+" .. Formatar.Dinheiro(renda * s ^ 2) .. "/S"
+		end },
+	}
+	for i, d in dados do
+		d.T = Kit.Texto({ Nome = "Dado" .. i, Texto = d.Texto(0), Max = 38, Ital = true, Esp = 4.5, Cor = d.Cor, Tam = UDim2.new(0, d.Larg, 1, 0), Ordem = i, Z = 5, Pai = fila })
+		d.E = Novo("UIScale", { Scale = 0.01, Parent = d.T })
+		Kit.Anima(d.E, 0.26 + i * 0.07, { Scale = 1 }, Enum.EasingStyle.Back)
+	end
+	local inicio, dura = os.clock(), if veloz then 0.2 else 0.65
+	local contar
+	contar = RunService.RenderStepped:Connect(function()
+		local s = math.clamp((os.clock() - inicio) / dura, 0, 1)
+		for _, d in dados do
+			d.T.Text = d.Texto(1 - (1 - s) ^ 2)
+		end
+		if s >= 1 or not f.Parent then
+			contar:Disconnect()
+			for _, d in dados do
+				d.T.Text = d.Texto(1)
+			end
+		end
+	end)
 
-	local bt = Kit.Botao({ Texto = if auto then "Pesca automática" else "Continuar", Cor = if auto then Kit.Cor.Azul else Kit.Cor.Verde, Tam = UDim2.new(1, -110, 0, 54), Pos = UDim2.new(0.5, 0, 1, -18), Ancora = Vector2.new(0.5, 1), Max = 28, Z = 4, Pai = f, Ao = function()
-		continuar = true
-	end })
-	bt.Name = "Continuar"
+	local destino = if r.Vendido then `🪙 Vendido por {Formatar.Dinheiro(r.Vendido)}` elseif r.NoCercado then "🏡 Já está no seu cercado" else "🎒 Guardado na mochila"
+	local linha = embaixo(-80, 28)
+	linha.Texto, linha.Max, linha.Fina, linha.Cor, linha.Z, linha.Pai, linha.Nome = `{destino}   ·   “{a.Texto}”`, 21, true, Color3.fromRGB(226, 232, 246), 5, f, "Destino"
+	Kit.Texto(linha)
 
-	Kit.Anima(f, 0.4, { Position = dentro }, Enum.EasingStyle.Back)
-	Sons.Tocar("abrir")
-	task.wait(0.34)
+	-- selos em volta do animal
+	task.wait(if veloz then 0.05 else 0.22)
 	if r.Novo then
-		selo(f, "NOVO!", Kit.Cor.Vermelho, 0.03, 0.1, -14)
+		selo(f, "NOVO!", "no bestiário", Color3.fromRGB(255, 210, 50), 0.2, 0.3, -12)
 		Sons.Acorde({ 0, 4, 7, 12 }, 0.07, 0.7)
+	elseif r.Recorde then
+		selo(f, "RECORDE!", Formatar.Peso(kg), Color3.fromRGB(80, 230, 255), 0.2, 0.3, -12)
 	end
 	if r.Fator >= 2 then
-		selo(f, "GIGANTE!", Kit.Cor.Laranja, 0.97, 0.36, 10)
-		Sons.Tocar("batida", { Tom = 0.8 })
+		selo(f, "GIGANTE!", `{Formatar.Numero(r.Fator)}x o tamanho`, Color3.fromRGB(255, 120, 40), 0.8, 0.3, 11)
 	end
 	if r.Perfeito then
-		selo(f, "PERFEITO!", Kit.Cor.Roxo, 0.9, 0.02, 9)
+		selo(f, "PUXADA PERFEITA!", nil, Color3.fromRGB(214, 120, 255), if r.Fator >= 2 then 0.82 else 0.8, if r.Fator >= 2 then 0.5 else 0.3, if r.Fator >= 2 then 6 else 10)
 	end
+
+	local dica = embaixo(-34, 30, 520)
+	dica.Texto, dica.Max, dica.Ital, dica.Esp, dica.Z, dica.Pai, dica.Nome = if auto then "PESCA AUTOMÁTICA..." else "TOQUE PARA CONTINUAR", 25, true, 3.5, 5, f, "Continuar"
+	local pisca = Novo("UIScale", { Parent = Kit.Texto(dica) })
+
+	-- só vale o toque dado depois que tudo apareceu
+	local fechar = novoToque()
 	local fim = if auto then os.clock() + auto else math.huge
-	while not continuar and not fechar() and os.clock() < fim do
+	local t0 = os.clock()
+	while not fechar() and os.clock() < fim do
+		pisca.Scale = 1 + math.sin((os.clock() - t0) * 5) * 0.045
 		task.wait()
 	end
-	Kit.Anima(f, 0.2, { Position = fora }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	task.delay(0.22, function()
-		f:Destroy()
-	end)
+	contar:Disconnect()
+	Sons.Tocar("abrir", { Tom = 0.9 })
+	f:Destroy()
 end
 
 return Cartao

@@ -1,86 +1,104 @@
 --!nonstrict
--- RARO · o mar ferve e uma coluna d'água lança o animal para o alto, dentro de anéis azuis.
+-- RARO · um círculo de runas azuis acende no mar, a água ferve e um gêiser lança o animal para o alto.
 local V3, CF, ANG, rad = Vector3.new, CFrame.new, CFrame.Angles, math.rad
-local LISO = Enum.Material.SmoothPlastic
+local rgb = Color3.fromRGB
+local NEON = Enum.Material.Neon
 
 return function(p)
-	p:Cam(V3(0, 4, 27), V3(0, 5, 0), 0.5, 64)
-	p:Bicho(5.6)
-	p:Por(V3(0, -14, 0))
-	-- fervura
-	p:Tremer(0.22, 0.9)
+	p:Ceu({
+		Hora = 18.9, Ambiente = rgb(110, 134, 190), Externo = rgb(104, 134, 196), Brilho = 1.5, Ar = rgb(70, 140, 235), ArFundo = rgb(24, 56, 150),
+		Densidade = 0.38, Nevoa = 2, Agua = rgb(16, 64, 160), Nuvens = 0.3, NuvemCor = rgb(120, 160, 230), Tinta = rgb(232, 242, 255), Contraste = 0.1,
+	}, 0.3)
+	p:Cam(V3(0, 9, 22), V3(0, 1.5, 0), 0.01, 64)
+	p:Cam(V3(-6, 4.5, 23), V3(0, 4.5, 0), 0.9, 64, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	local circulo = p:Circulo(V3(0, 0.3, 0), 10, p.Cor, p.Cor2)
+	p:Escalar(circulo, 0.05, 1, 0.4)
+	p:Girar(circulo, V3(0, 1.4, 0))
+	p:Som("espada", { Tom = 0.9 })
 	p:Som("nadar", { Tom = 0.7, Vol = 1.4 })
-	for i = 1, 14 do
-		local a, r = i * 2.4, 1 + (i % 5) * 1.1
-		local b = p:Peca("elip", V3(0.4, 0.4, 0.4), p:CF(math.sin(a) * r, 0, math.cos(a) * r), if i % 2 == 0 then "#FFFFFF" else p.Cor2, { Transp = 0.15 })
-		p:Anima(b, 0.3, { Size = V3(2.2, 1.6, 2.2), CFrame = b.CFrame * CF(0, 0.5, 0), Transparency = 1 })
-		p:Sumir(b, 0.32)
-		if i % 4 == 0 then
-			p:Anel(V3(0, 0.1, 0), 1, 7, 0.5, p.Cor2, { Larg = 0.4, Mat = LISO })
-		end
+	p:Tremer(0.2, 0.9)
+	for i = 1, 15 do -- fervura
+		local a, r = i * 2.4, 1 + (i % 5) * 1.3
+		local k = 0.8 + i % 3 * 0.5
+		local b = p:Peca("bloco", V3(k, 0.3, k), p:CF(math.sin(a) * r, 0.2, math.cos(a) * r) * ANG(0, i, 0), if i % 2 == 0 then "#FFFFFF" else p.Cor2, { Mat = NEON })
+		p:Anima(b, 0.32, { Size = V3(0.2, 2.2 + i * 0.32, 0.2), CFrame = b.CFrame * CF(0, 1.4 + i * 0.16, 0), Transparency = 1 })
+		p:Sumir(b, 0.34)
+		p:Nota(i - 12, 0.4)
 		p:Esperar(0.05)
 	end
-	-- erupção
-	local alto = 15
-	local O = V3(0, 0, 0)
-	p:Som("aguaGrande")
-	p:Som("explosao", { Tom = 1.3, Vol = 0.6 })
-	p:Tremer(0.9, 0.7)
-	p:Clarao(p.Cor2, 0.35, 0.4)
-	local colunas = {
-		{ p:Coluna(O, 5.4, 0.3, p.Cor, { Transp = 0.55 }), 4.4 },
-		{ p:Coluna(O, 4, 0.3, p.Cor2, { Transp = 0.35 }), 3.3 },
-		{ p:Coluna(O, 2.4, 0.3, "#FFFFFF", { Transp = 0.12 }), 1.9 },
-	}
-	for i, c in colunas do
-		p:Crescer(c[1], O, c[2], alto - i * 0.6, 0.38, Enum.EasingStyle.Back)
-	end
-	-- espuma na base e no topo
-	local espuma = {}
-	for i = 0, 13 do
-		local a = i / 14 * math.pi * 2
-		local e = p:Peca("elip", V3(3.4, 2.4, 3.4), p:CF(0, 0, 0), if i % 3 == 0 then "#DDF6FF" else "#FFFFFF", { Transp = 0.05 })
-		table.insert(espuma, { P = e, A = a, F = i * 1.7 })
-	end
+
+	-- erupção: três colunas de oito lados sobem prontas de dentro d'água
+	local ALTO, BAIXO, H = 17, 5, 22
+	local coluna, por = p:Grupo(p:CF(0, -1, 0))
+	p.Oito(por, 11, H, CF(0, -H / 2, 0), p.Cor, { Mat = NEON, Transp = 0.72 })
+	p.Oito(por, 8, H, CF(0, -H / 2, 0), p.Cor2, { Mat = NEON, Transp = 0.45 })
+	p.Oito(por, 4.6, H, CF(0, -H / 2, 0), "#FFFFFF", { Mat = NEON, Transp = 0.05 })
+	p.Oito(por, 12.6, 0.7, CF(0, -0.35, 0), "#FFFFFF", { Transp = 0.1 })
+	p.Oito(por, 10, 1.1, CF(0, -0.2, 0), "#DDF6FF")
 	local altura = Instance.new("NumberValue")
-	altura.Value = 0
+	altura.Value = -1
 	altura.Parent = p.Pasta
-	p:Anima(altura, 0.38, { Value = alto }, Enum.EasingStyle.Back)
+	local espuma, fios = {}, {}
+	for i = 1, 14 do
+		espuma[i] = p:Peca("bloco", V3(2, 2, 2), p:CF(0, -5, 0), if i % 3 == 0 then "#BFE9FF" else "#FFFFFF")
+	end
+	for i = 1, 12 do
+		fios[i] = p:Peca("bloco", V3(0.35, 4, 0.35), p:CF(0, -9, 0), if i % 2 == 0 then "#FFFFFF" else p.Cor2, { Mat = NEON })
+	end
 	p:Sempre(function(_, t)
+		local h = altura.Value
+		coluna.CFrame = p:CF(0, h, 0) * ANG(0, t * 1.2, 0)
 		for i, e in espuma do
-			local s = 0.8 + math.sin(t * 9 + e.F) * 0.25
+			local a = i / #espuma * math.pi * 2 + (if i % 2 == 0 then t * 0.8 else -t)
+			local s = 1.6 + math.sin(t * 9 + i * 1.7) * 0.6
+			local r, y = 6.4, 0.3
 			if i % 2 == 0 then
-				e.P.CFrame = CF(p.S + V3(math.sin(e.A + t) * 5.6, 0.3, math.cos(e.A + t) * 5.6))
-				e.P.Size = V3(3.8, 2.6, 3.8) * s
-			else
-				e.P.CFrame = CF(p.S + V3(math.sin(e.A - t * 1.5) * 3.4, altura.Value - 0.6 + math.sin(t * 8 + e.F) * 0.4, math.cos(e.A - t * 1.5) * 3.4))
-				e.P.Size = V3(3.8, 2.4, 3.8) * s
+				r, y = 5.2, h - 0.5
 			end
+			e.Size = V3(s, s, s)
+			e.CFrame = p:CF(math.sin(a) * r, y + math.sin(t * 8 + i) * 0.4, math.cos(a) * r) * ANG(t * 3 + i, i, 0)
+		end
+		for i, f in fios do
+			local a = i / #fios * math.pi * 2 + t * 0.6
+			local y = (t * 24 + i * 7.3) % math.max(h, 1)
+			f.CFrame = p:CF(math.sin(a) * 6, y, math.cos(a) * 6)
 		end
 	end)
+	p:Som("aguaGrande")
+	p:Som("explosao", { Tom = 1.3, Vol = 0.7 })
+	p:Tremer(1, 0.8)
+	p:Clarao(p.Cor2, 0.35, 0.25)
+	p:Rachaduras(V3(0, 0.25, 0), 9, 24, p.Cor2, { Larg = 0.8, Dura = 0.7 })
+	p:Anima(altura, 0.4, { Value = ALTO }, Enum.EasingStyle.Back)
+	p:Bicho(6.4)
 	p.Vigor = 3
-	p:Por(V3(0, -4, 0))
-	p:Voar(V3(0, alto + p.Chao + 1.5, 0), 0.4, Enum.EasingStyle.Back)
+	p:Por(V3(0, -8, 0))
+	p:Voar(V3(0, ALTO + p.Chao, 0), 0.4, Enum.EasingStyle.Back)
 	p:Rodopio(3, 1.5)
-	p:Cam(V3(6, 9, 28), V3(0, alto * 0.72, 0), 0.45, 72, Enum.EasingStyle.Back)
-	p:Esperar(0.18)
-	for i = 0, 3 do
-		p:Anel(V3(0, 3 + i * 3.4, 0), 4.5, 12 - i, 0.75, if i % 2 == 0 then p.Cor else p.Cor2, { Larg = 0.6, N = 24 })
-		p:Nota(i * 4, 0.7)
-		p:Pedacos(V3(0, 5 + i * 3, 0), 7, 9, 0.6, { "#FFFFFF", p.Cor2 }, { Cai = 12, Tempo = 1 })
-		p:Esperar(0.13)
+	p:Cam(V3(7, 7, 28), V3(0, ALTO * 0.74, 0), 0.4, 74, Enum.EasingStyle.Back)
+	local parar = p:Linhas("#FFFFFF", { N = 22, Forca = 0.5, Dura = 1 })
+	p:Esperar(0.16)
+	for i = 0, 4 do
+		p:Anel(V3(0, 2 + i * 3.4, 0), 6, 15 - i, 0.75, if i % 2 == 0 then p.Cor else p.Cor2, { Larg = 0.9, N = 20 })
+		p:Nota(i * 4 - 2, 0.7)
+		p:Pedacos(V3(0, 5 + i * 3, 0), if p.Leve then 4 else 8, 11, 0.7, { "#FFFFFF", p.Cor2 }, { Forma = "bloco", Cai = 14, Tempo = 1 })
+		p:Esperar(0.12)
 	end
-	p:Esperar(0.4)
-	-- a coluna baixa e vira um chafariz calmo
-	local baixo = 4.6
-	for i, c in colunas do
-		p:Crescer(c[1], O, c[2] * 1.1, baixo - i * 0.4, 0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
-	end
-	p:Anima(altura, 0.65, { Value = baixo }, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
-	p.PontoHeroi = V3(0, baixo + p.Chao, 0)
-	p:Voar(p.PontoHeroi, 0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+	parar()
+	p:Esperar(0.3)
+
+	-- a coluna baixa e vira um pedestal de água com fitas de luz
+	p:Anima(altura, 0.6, { Value = BAIXO }, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+	p.PontoHeroi = V3(0, BAIXO + p.Chao, 0)
+	p.Longe = 2.5
+	p:Voar(p.PontoHeroi, 0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+	p:Cam(V3(-3, BAIXO + 6, 19), V3(0, BAIXO + 4, 0), 0.7, 60, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	p:Som("agua")
-	p:Esperar(0.6)
+	p:Esperar(0.5)
 	p.Vigor = 1.5
-	p:Anel(V3(0, 0.1, 0), 6, 15, 0.7, p.Cor2, { Larg = 0.7 })
+	local fitas = p:Fitas(V3(0, BAIXO + p.TamBicho * 0.7, 0), 3, p.TamBicho * 1.25, p.TamBicho * 1.9, { p.Cor2, "#FFFFFF", p.Cor }, { Larg = 0.42 })
+	p:Escalar(fitas, 0.05, 1, 0.45)
+	p:Anel(V3(0, 0.3, 0), 7, 20, 0.7, p.Cor2, { Larg = 1 })
+	p:Subindo(12, 12, 16, { p.Cor2, "#FFFFFF" }, { Tam = 0.35, Tempo = 1.6 })
+	p:Esperar(0.2)
 end

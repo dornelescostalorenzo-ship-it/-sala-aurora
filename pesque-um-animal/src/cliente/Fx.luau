@@ -70,16 +70,28 @@ function Fx.Pedacos(pos: Vector3, n: number, forca: number, tam: number, cores, 
 	end
 end
 
+-- Coroa de água: blocos que saltam em volta, uma coluna no meio, gotas e um anel.
 function Fx.Respingo(pos: Vector3, k: number, c, o)
 	o = o or {}
 	c = c or "#E9FBFF"
-	Fx.Anel(pos + V3(0, 0.1, 0), 0.6 * k, 4.4 * k, 0.7, c, { Larg = 0.5 * k, Mat = Enum.Material.SmoothPlastic, Transp = 0.2, Pai = o.Pai })
-	Fx.Pedacos(pos, math.floor(8 + 4 * k), 4 * k, 0.55 * math.sqrt(k), { c, "#FFFFFF", "#A9E8FF" }, { Pai = o.Pai })
-	-- coluninha central
-	local p = Peca.Nova("elip", V3(1.4, 0.6, 1.4) * k, CF(pos), c, { Transp = 0.15, Pai = o.Pai or pasta })
-	Anima(p, 0.22, { Size = V3(1.1, 5, 1.1) * k, CFrame = CF(pos + V3(0, 1.8 * k, 0)) })
-	Anima(p, 0.3, { Size = V3(1.8, 0.2, 1.8) * k, CFrame = CF(pos), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.22)
-	Fx.Sumir(p, 0.6)
+	local pai = o.Pai or pasta
+	Fx.Anel(pos + V3(0, 0.1, 0), 0.6 * k, 4.6 * k, 0.7, c, { Larg = 0.6 * k, Mat = Enum.Material.SmoothPlastic, Transp = 0.15, N = 16, Pai = o.Pai })
+	Fx.Pedacos(pos, math.floor(6 + 4 * k), 4.4 * k, 0.5 * math.sqrt(k), { c, "#FFFFFF", "#A9E8FF" }, { Forma = "bloco", Pai = o.Pai })
+	local n = 9
+	for i = 0, n - 1 do
+		local g = CF(pos) * ANG(0, i / n * math.pi * 2, 0)
+		local alt = (2.4 + (i * 5 % 3) * 0.7) * k
+		local p = Peca.Nova("bloco", V3(0.9 * k, 0.4, 0.35 * k), g * CF(0, 0, -0.9 * k), if i % 2 == 0 then c else "#FFFFFF", { Transp = 0.08, Pai = pai })
+		Anima(p, 0.2, { Size = V3(0.8 * k, alt, 0.35 * k), CFrame = g * CF(0, alt * 0.42, -1.5 * k) * ANG(-0.42, 0, 0) })
+		Anima(p, 0.3, { Size = V3(0.5 * k, 0.2, 0.3 * k), CFrame = g * CF(0, -0.2, -2.6 * k) * ANG(-1.2, 0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.2)
+		Fx.Sumir(p, 0.52)
+	end
+	for i, d in { { 1.5, 3.4 }, { 0.8, 5 } } do
+		local p = Peca.Nova("bloco", V3(d[1], 0.5, d[1]) * k, CF(pos) * ANG(0, i * 0.8, 0), if i == 1 then c else "#FFFFFF", { Transp = 0.1, Pai = pai })
+		Anima(p, 0.22, { Size = V3(d[1] * 0.8, d[2], d[1] * 0.8) * k, CFrame = CF(pos + V3(0, d[2] / 2 * k, 0)) * ANG(0, i * 0.8 + 1, 0) })
+		Anima(p, 0.3, { Size = V3(d[1] * 1.3, 0.2, d[1] * 1.3) * k, CFrame = CF(pos) * ANG(0, i * 0.8 + 2, 0), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.22)
+		Fx.Sumir(p, 0.56)
+	end
 end
 
 -- Estouro de partículas num ponto (texturas que já vêm no Roblox).
@@ -113,6 +125,52 @@ function Fx.Raio(a: Vector3, b: Vector3, c, esp: number, t: number, o)
 	m.Parent = o.Pai or pasta
 	Fx.Sumir(m, t)
 	return m
+end
+
+-- Linhas de velocidade em volta da tela. o: N, Forca (0 a 1), Z, Dura. Devolve a função que apaga tudo.
+function Fx.Linhas(pai: Instance, c, o): () -> ()
+	o = o or {}
+	local quadro = Kit.Novo("Frame", { Name = "Linhas", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = o.Z or 6, Parent = pai })
+	local n, forca = o.N or 24, o.Forca or 0.6
+	local w, h = Kit.Medida()
+	local lista = {}
+	for i = 1, n do
+		lista[i] = Kit.Novo("Frame", { Name = "Linha", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = cor(c), BorderSizePixel = 0, ZIndex = o.Z or 6, Parent = quadro }, {
+			Kit.Novo("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.55, 1 - forca * 0.6), NumberSequenceKeypoint.new(1, 1 - forca) }) }),
+		})
+	end
+	local viva = true
+	local function sortear()
+		for i, f in lista do
+			local a = (i + sorteio:NextNumber(-0.4, 0.4)) / n * math.pi * 2
+			local dx, dy = math.cos(a), math.sin(a)
+			-- distância do centro até a borda nessa direção
+			local borda = math.min(w / 2 / math.max(math.abs(dx), 0.001), h / 2 / math.max(math.abs(dy), 0.001)) * 1.06
+			local comp = borda * sorteio:NextNumber(0.24, 0.52)
+			local m = borda - comp / 2
+			f.Position = UDim2.fromOffset(math.round(w / 2 + dx * m), math.round(h / 2 + dy * m))
+			f.Size = UDim2.fromOffset(math.round(comp), math.round(sorteio:NextNumber(2, 9) * (0.6 + forca)))
+			f.Rotation = math.deg(a)
+		end
+	end
+	sortear()
+	local function parar()
+		viva = false
+		quadro:Destroy()
+	end
+	task.spawn(function()
+		local fim = os.clock() + (o.Dura or 8)
+		while viva and quadro.Parent and os.clock() < fim do
+			task.wait(0.045)
+			if viva then
+				sortear()
+			end
+		end
+		if viva then
+			parar()
+		end
+	end)
+	return parar
 end
 
 -- Texto que sobe e some no mundo ("+$120", "PERFEITO!").
