@@ -251,7 +251,7 @@ RunService.Heartbeat:Connect(function(dt)
 					s.ProximoSalvar = agora + 120
 					task.spawn(function()
 						if not Dados.Salvar(jogador.UserId, s.Dados, false) and s.Pronta and Dados.Ativo then
-							Nucleo.Avisar(jogador, "⚠️ Não consegui salvar agora. Vou tentar de novo daqui a pouco.", "erro")
+							Nucleo.Avisar(jogador, "Não consegui salvar agora. Vou tentar de novo daqui a pouco.", "erro")
 							s.ProximoSalvar = os.clock() + 30
 						end
 					end)

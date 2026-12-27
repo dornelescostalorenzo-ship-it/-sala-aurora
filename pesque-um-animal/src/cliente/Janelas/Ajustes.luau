@@ -37,31 +37,31 @@ return function()
 	end
 
 	local function construir()
-		local lista = Kit.Rolagem({ Pai = janela.Conteudo, Vao = 12 })
+		local lista = Kit.Rolagem({ Pai = janela.Conteudo, Vao = 13 })
 		local function linha(ordem: number, chave: string, icone: string, nome: string, texto: string, proximo: (any) -> any)
-			local q = Kit.Painel({ Nome = chave, Tam = UDim2.new(1, -8, 0, 80), Canto = 8, Ordem = ordem, Pai = lista })
-			Kit.Texto({ Texto = icone, Max = 42, Borda = false, Tam = UDim2.fromOffset(60, 60), Pos = UDim2.fromOffset(12, 10), Pai = q })
-			Kit.Texto({ Texto = nome, Max = 26, Alinhar = "Esq", Tam = UDim2.new(1, -350, 0, 34), Pos = UDim2.fromOffset(84, 8), Pai = q })
-			Kit.Texto({ Texto = texto, Max = 17, Fina = true, Cor = Cor.Texto2, Alinhar = "Esq", Tam = UDim2.new(1, -350, 0, 30), Pos = UDim2.fromOffset(84, 42), Pai = q })
+			local q = Kit.Painel({ Nome = chave, Acento = Cor.Linha:Lerp(Cor.Ciano, 0.35), Luz = 0, Tam = UDim2.new(1, -8, 0, 80), Ordem = ordem, Pai = lista })
+			Kit.Icone(icone, { Tam = UDim2.fromOffset(80, 80), Pos = UDim2.new(0, 6, 0.5, 0), Ancora = Vector2.new(0, 0.5), Pai = q })
+			Kit.Texto({ Texto = nome, Max = 26, Alinhar = "Esq", Tam = UDim2.new(1, -358, 0, 34), Pos = UDim2.fromOffset(94, 9), Pai = q })
+			Kit.Texto({ Texto = texto, Max = 17, Fina = true, Cor = Cor.Texto2, Alinhar = "Esq", Tam = UDim2.new(1, -358, 0, 28), Pos = UDim2.fromOffset(95, 42), Pai = q })
 			botoes[chave] = Kit.Botao({ Texto = "", Tam = UDim2.fromOffset(240, 56), Pos = UDim2.new(1, -14, 0.5, 0), Ancora = Vector2.new(1, 0.5), Max = 22, Pai = q, Ao = function()
 				mudar(chave, proximo(Estado.Dados.Ajustes[chave]))
 			end })
 		end
-		linha(1, "Musica", "🎵", "Música", "A trilha da fazenda.", function(v)
+		linha(1, "Musica", "musica", "Música", "A trilha da fazenda.", function(v)
 			return not v
 		end)
-		linha(2, "Efeitos", "🔊", "Efeitos sonoros", "Splash, moedas e explosões.", function(v)
+		linha(2, "Efeitos", "som", "Efeitos sonoros", "Splash, moedas e explosões.", function(v)
 			return not v
 		end)
-		linha(3, "Cinematicas", "🎬", "Cinemáticas", "As animações de cada raridade.", function(v)
+		linha(3, "Cinematicas", "filme", "Cinemáticas", "As animações de cada raridade.", function(v)
 			return (v + 2) % 3
 		end)
-		linha(4, "AutoVenda", "🪙", "Venda automática", "Vende o que não couber no cercado.", function(v)
+		linha(4, "AutoVenda", "moeda", "Venda automática", "Vende o que não couber no cercado.", function(v)
 			return (v + 1) % 5
 		end)
 	end
 
-	janela = Kit.Janela({ Nome = "Ajustes", Titulo = "Ajustes", Icone3D = "engrenagem", Cor = Cor.Azul, Tam = Vector2.new(780, 460), Ao = function()
+	janela = Kit.Janela({ Nome = "Ajustes", Titulo = "Ajustes", Frase = "Fica salvo na sua conta.", Icone3D = "engrenagem", Cor = Cor.Azul, Tam = Vector2.new(800, 452), Ao = function()
 		if not botoes.Musica then
 			construir()
 		end

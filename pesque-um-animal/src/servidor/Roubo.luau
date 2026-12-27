@@ -69,10 +69,10 @@ local function comecar(jogador: Player, base, vaga: number)
 		return Nucleo.Avisar(jogador, "Um animal de cada vez!", "erro")
 	end
 	if Bases.Trancada(base) then
-		return Nucleo.Avisar(jogador, "🔒 Essa base está trancada.", "erro")
+		return Nucleo.Avisar(jogador, "Essa base está trancada.", "erro")
 	end
 	if protegida(dono) then
-		return Nucleo.Avisar(jogador, "🛡️ Fazendeiro novato: a base dele ainda está protegida.", "erro")
+		return Nucleo.Avisar(jogador, "Fazendeiro novato: a base dele ainda está protegida.", "erro")
 	end
 	if not Rebanho.VagaLivre(ladrao) and Rebanho.NaMochila(ladrao) >= Config.LimiteMochila then
 		return Nucleo.Avisar(jogador, "Você não tem espaço para mais um animal.", "erro")

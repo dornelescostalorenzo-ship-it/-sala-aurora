@@ -22,6 +22,7 @@ local Treinos = require(C.Treinos)
 local Animador = require(script.Parent.Animador)
 local Estado = require(script.Parent.Estado)
 local Cenario = require(script.Parent.Cenario)
+local Icones = require(script.Parent.Icones)
 local Kit = require(script.Parent.Kit)
 
 local V3, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
@@ -84,8 +85,8 @@ local function montar(b, nivel: number)
 		local rar = Raridades.PorId[a.Raridade]
 		local mut = b.Mut and Mutacoes.PorId[b.Mut]
 		local t = placa(m.PrimaryPart, m:GetAttribute("Topo") + 1.9, 7.6, 2.8, 46, {
-			{ Nome = "Nome", H = 0.4, Y = 0, Texto = (if mut then mut.Icone .. " " else "") .. a.Nome },
-			{ Nome = "Raridade", H = 0.28, Y = 0.39, Texto = rar.Nome, Cor = Raridades.CorTexto(rar.Id) },
+			{ Nome = "Nome", H = 0.4, Y = 0, Texto = a.Nome },
+			{ Nome = "Raridade", H = 0.28, Y = 0.39, Texto = if mut then `{rar.Nome} · {mut.Nome}` else rar.Nome, Cor = if mut then mut.Cor:Lerp(Color3.new(1, 1, 1), 0.3) else Raridades.CorTexto(rar.Id) },
 			{ Nome = "Renda", H = 0.32, Y = 0.67, Cor = Kit.Cor.Dinheiro },
 		})
 		t.Renda.Text = Formatar.Dinheiro(Formulas.Renda(b.Id, b.Mut, b.Fator)) .. "/s"
@@ -288,15 +289,21 @@ local function vestirDono(base)
 		base.Letreiro:Destroy()
 		base.Letreiro = nil
 	end
+	if base.Casinha then
+		base.Casinha:Destroy()
+		base.Casinha = nil
+	end
 	local id = base.Modelo:GetAttribute("DonoId") or 0
 	if id == 0 then
 		return
 	end
 	local meu = id == eu.UserId
-	local g = Kit.Novo("BillboardGui", { Name = "Dono", Size = UDim2.fromScale(if meu then 13 else 11, if meu then 9 else 8), StudsOffsetWorldSpace = V3(0, 9.5, 0), MaxDistance = if meu then 900 else 240, LightInfluence = 0, AlwaysOnTop = meu, Adornee = base.Modelo.Placa })
+	local g = Kit.Novo("BillboardGui", { Name = "Dono", Size = UDim2.fromScale(if meu then 13 else 11, if meu then 3 else 8), StudsOffsetWorldSpace = V3(0, if meu then 7 else 9.5, 0), MaxDistance = if meu then 900 else 240, LightInfluence = 0, AlwaysOnTop = meu, Adornee = base.Modelo.Placa })
 	if meu then
-		Kit.Texto({ Texto = "🏠", Max = 100, Borda = false, Tam = UDim2.fromScale(1, 0.66), Pai = g })
-		Kit.Texto({ Texto = "SUA BASE", Max = 60, Esp = 3, Cor = Color3.fromRGB(120, 255, 90), Tam = UDim2.fromScale(1, 0.32), Pos = UDim2.fromScale(0, 0.68), Pai = g })
+		-- uma casinha gira em cima do portão
+		Kit.Texto({ Texto = "SUA BASE", Max = 60, Esp = 3, Cor = Kit.Cor.Dinheiro, Pai = g })
+		base.Casinha = Icones.Criar("casa", true)
+		base.Casinha.Parent = pasta
 	else
 		Kit.Novo("ImageLabel", { Name = "Retrato", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.45, 0.62), BackgroundColor3 = base.Modelo:GetAttribute("Cor") or Kit.Cor.Azul, BorderSizePixel = 0, Image = `rbxthumb://type=AvatarHeadShot&id={id}&w=150&h=150`, Parent = g }, { Kit.Redondo(), Kit.Novo("UIAspectRatioConstraint", {}), Kit.Novo("UIStroke", { Thickness = 3, Color = Color3.new(1, 1, 1) }) })
 		Kit.Texto({ Texto = base.Modelo:GetAttribute("Dono") or "", Max = 60, Esp = 3, Tam = UDim2.fromScale(1, 0.3), Pos = UDim2.fromScale(0, 0.68), Pai = g })
@@ -313,7 +320,7 @@ local function escreverQuadro(quadro, titulo: string, nivel: string, preco: stri
 	gui.PrecoFundo.Visible = preco ~= nil
 	if preco then
 		gui.PrecoFundo.Preco.Text = preco
-		gui.PrecoFundo.BackgroundColor3 = if pode then Color3.fromRGB(63, 203, 58) else Color3.fromRGB(214, 66, 58)
+		gui.PrecoFundo.BackgroundColor3 = if pode then Kit.Cor.Verde else Color3.fromRGB(214, 58, 92)
 	end
 end
 
@@ -466,6 +473,11 @@ local function passo(dt: number)
 				table.insert(cfs, v.Pes * CF(0, math.abs(math.sin(agora * 2.2 + v.F)) * 0.28, 0) * ANG(0, math.sin(agora * 0.6 + v.F) * 0.4, 0))
 				v.Anim:Passo(agora, 1)
 			end
+		end
+		local minhaBase = bases[Estado.Dados.Base]
+		if minhaBase and minhaBase.Casinha then
+			table.insert(pecas, minhaBase.Casinha.PrimaryPart)
+			table.insert(cfs, CF(minhaBase.Modelo.Placa.Position + V3(0, 11.6 + math.sin(agora * 2) * 0.4, 0)) * ANG(0, agora * 1.3, 0))
 		end
 		if #pecas > 0 then
 			workspace:BulkMoveTo(pecas, cfs, Enum.BulkMoveMode.FireCFrameChanged)

@@ -173,8 +173,7 @@ function P.fica(p)
 end
 
 ---------------------------------------------------------------------------------- textos
-P.Fonte = roblox.Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Normal)
-P.FonteItalica = roblox.Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
+P.Fonte = roblox.Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal)
 
 local function rotulo(l, i, g)
 	local alvo = g
@@ -191,7 +190,7 @@ local function rotulo(l, i, g)
 		r.CornerRadius = UDim.new(0.16, 0)
 		r.Parent = q
 		local s = Instance.new("UIStroke")
-		s.Color = hex("#0C0E18")
+		s.Color = hex("#12083A")
 		s.Thickness = l.Esp or 4
 		s.Parent = q
 		alvo = q
@@ -202,14 +201,14 @@ local function rotulo(l, i, g)
 	t.Size = if l.Fundo then UDim2.fromScale(0.9, 0.78) else UDim2.fromScale(l.W or 0.92, l.H)
 	t.Position = if l.Fundo then UDim2.fromScale(0.5, 0.5) else UDim2.fromScale(l.X or 0.5, l.Y)
 	t.AnchorPoint = roblox.Vector2.new(0.5, 0.5)
-	t.FontFace = if l.Italico then P.FonteItalica else P.Fonte
+	t.FontFace = P.Fonte
 	t.Text = l.T
 	t.TextScaled = true
 	t.TextColor3 = hex(l.Cor or "#FFFFFF")
 	t.Parent = alvo
 	if l.Contorno ~= false then
 		local s = Instance.new("UIStroke")
-		s.Color = hex(l.Contorno or "#101018")
+		s.Color = hex(l.Contorno or "#12083A")
 		s.Thickness = l.Esp or 4
 		s.LineJoinMode = Enum.LineJoinMode.Round
 		s.Parent = t
@@ -217,7 +216,7 @@ local function rotulo(l, i, g)
 	return t
 end
 
--- placa com texto (SurfaceGui). linhas = { {T, H, Y, X?, W?, Cor?, Nome?, Contorno?, Fundo?, Italico?} }
+-- placa com texto (SurfaceGui). linhas = { {T, H, Y, X?, W?, Cor?, Nome?, Contorno?, Fundo?} }
 function P.texto(peca, face, linhas, o)
 	o = o or {}
 	local g = Instance.new("SurfaceGui")

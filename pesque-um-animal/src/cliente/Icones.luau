@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local C = ReplicatedStorage:WaitForChild("Compartilhado")
 local ConstrutorVara = require(C.ConstrutorVara)
+local Fabrica = require(C.Fabrica)
 local Peca = require(C.Peca)
 local Roupa = require(C.Roupa)
 
@@ -18,7 +19,7 @@ end
 local P = {}
 P.__index = P
 function P:b(x, y, z, sx, sy, sz, cor, rx, ry, rz)
-	return Peca.Nova("bloco", V3(sx, sy, sz), self.Em * CF(x, y, z) * ANG(rad(rx or 0), rad(ry or 0), rad(rz or 0)), cor, { Pai = self.M })
+	return Peca.Nova("bloco", V3(sx, sy, sz), self.Em * CF(x, y, z) * ANG(rad(rx or 0), rad(ry or 0), rad(rz or 0)), cor, { Pai = self.M, Solda = self.Raiz })
 end
 function P:em(cf, fn)
 	local antes = self.Em
@@ -37,7 +38,7 @@ function P:estrela(x, y, z, r, esp, cor)
 	self:em(CF(x, y, z), function()
 		for i = 0, 4 do
 			for _, s in { -1, 1 } do
-				Peca.Nova("cunha", V3(esp, 0.38 * r, r), self.Em * ANG(0, 0, i / 5 * pi * 2) * CFrame.fromMatrix(V3(0.19 * r * s, r / 2, 0), V3(0, 0, -s), V3(s, 0, 0), V3(0, -1, 0)), cor, { Pai = self.M })
+				Peca.Nova("cunha", V3(esp, 0.38 * r, r), self.Em * ANG(0, 0, i / 5 * pi * 2) * CFrame.fromMatrix(V3(0.19 * r * s, r / 2, 0), V3(0, 0, -s), V3(s, 0, 0), V3(0, -1, 0)), cor, { Pai = self.M, Solda = self.Raiz })
 			end
 		end
 		self:b(0, 0, 0, 0.6 * r, 0.6 * r, esp, cor)
@@ -233,16 +234,29 @@ local DESENHO: { [string]: any } = {
 		end
 		p:b(0, 1.6, 0, 2.04, 0.44, 0.44, "#AEB9CE")
 	end,
+	seta = function(p)
+		p:b(0, 0.9, 0, 1.5, 2, 0.8, "#FFD23F")
+		p:b(0, -0.4, 0, 2.3, 2.3, 0.8, "#FFD23F", 0, 0, 45)
+	end,
 }
 
-function Icones.Criar(nome: string): Model
-	local m = Instance.new("Model")
-	m.Name = nome
-	local p = setmetatable({ M = m, Em = CF() }, P)
-	nome = if DESENHO[nome] then nome else "estrela"
-	DESENHO[nome](p)
+-- solto = true: ícone para o mundo, soldado numa raiz invisível (é ela que se move)
+function Icones.Criar(nome: string, solto: boolean?): Model
+	local m, raiz
+	if solto then
+		m, raiz = Peca.Modelo(nome, CF(), nil)
+	else
+		m = Instance.new("Model")
+		m.Name = nome
+	end
+	local p = setmetatable({ M = m, Em = CF(), Raiz = raiz }, P)
+	-- os emblemas só existem em malha; sem ela, a estrela fica no lugar
+	local desenho = DESENHO[nome]
+	if desenho or Fabrica.Modo == "nenhum" then
+		(desenho or DESENHO.estrela)(p)
+	end
 	if nome ~= "vara" then
-		Roupa.Vestir(m, "ic_" .. nome, { Prioridade = 1, Uv = 0.3, Sombra = false })
+		Roupa.Vestir(m, "ic_" .. nome, { Raiz = raiz, Prioridade = 1, Uv = 0.3, Sombra = false })
 	end
 	return m
 end

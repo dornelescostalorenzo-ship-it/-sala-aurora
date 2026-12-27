@@ -15,7 +15,7 @@ local function ligar(s, passe, avisar: boolean)
 	Bases.Treino(s)
 	Bases.Placa(s)
 	if avisar then
-		Nucleo.Avisar(s.Jogador, `{passe.Icone} {passe.Nome} ativado. Obrigado!`, "ok")
+		Nucleo.Avisar(s.Jogador, `{passe.Nome} ativado. Obrigado!`, "ok")
 	end
 end
 

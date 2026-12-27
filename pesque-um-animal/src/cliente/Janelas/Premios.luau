@@ -14,8 +14,8 @@ local Vitrine = require(script.Parent.Parent.Vitrine)
 
 local Cor = Kit.Cor
 local ESPERA, PERDE = 20 * 3600, 48 * 3600
-local ICONES = { Dinheiro = { "dinheiro", Color3.fromRGB(63, 203, 58) }, ["Força"] = { "halter", Color3.fromRGB(255, 138, 31) } }
-local SORTE = { "trevo", Color3.fromRGB(154, 77, 255) }
+local ICONES = { Dinheiro = "dinheiro", ["Força"] = "halter" }
+local hex = Color3.fromHex
 
 return function()
 	local janela
@@ -39,32 +39,36 @@ return function()
 		end
 		for i, c in ui.Dias do
 			local pego = i < dia
-			c.Marca.Visible = i == dia and falta <= 0
+			local hoje = i == dia and falta <= 0
+			c.Marca.Visible = hoje
+			c.Brilho.Visible = hoje
 			c.Escuro.Visible = pego
 			c.Feito.Visible = pego
 		end
-		Kit.Vestir(ui.Pegar, if falta <= 0 then `Pegar o prêmio do dia {dia}` else `Volte em {Formatar.Tempo(falta)}`, if falta <= 0 then Cor.Verde else Cor.Cinza)
+		Kit.Vestir(ui.Pegar, if falta <= 0 then `PEGAR O PRÊMIO DO DIA {dia}` else `Volte em {Formatar.Tempo(falta)}`, if falta <= 0 then Cor.Verde else Cor.Cinza)
 	end
 
 	local function construir()
 		local pai = janela.Conteudo
-		local fila = Kit.Novo("Frame", { Name = "Dias", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 180), Parent = pai }, { Kit.Novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 9), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+		local fila = Kit.Novo("Frame", { Name = "Dias", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 186), Parent = pai }, { Kit.Novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
 		for i, p in Config.Diario do
 			local grande = i == #Config.Diario
-			local visual = if grande then { "trofeu", Cor.Amarelo } else (ICONES[p.Texto] or SORTE)
-			local c = Kit.Caixa({ Nome = "Dia" .. i, Tam = UDim2.fromOffset(if grande then 146 else 106, 178), Cor = visual[2], Canto = 8, Ordem = i, Pai = fila })
-			Kit.Gradiente(Color3.new(1, 1, 1), Color3.fromRGB(96, 98, 128)).Parent = c
-			Kit.Vidro(c, 8, 1, 0.14)
-			Kit.Filete(c, 8, 1, 0.5)
-			Kit.Texto({ Texto = "Dia " .. i, Max = 23, Ital = true, Esp = 3, Tam = UDim2.new(1, -8, 0, 32), Pos = UDim2.fromOffset(4, 5), Pai = c })
-			Vitrine.Icone(visual[1], { Tam = UDim2.new(1, -8, 0, 92), Pos = UDim2.fromOffset(4, 34), Pai = c })
-			Kit.Texto({ Texto = p.Texto, Max = 18, Esp = 2.5, Tam = UDim2.new(1, -10, 0, 46), Pos = UDim2.new(0, 5, 1, -50), Pai = c })
-			Kit.Novo("Frame", { Name = "Escuro", BackgroundColor3 = Cor.Noite, BackgroundTransparency = 0.4, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = c }, { Kit.Canto(8) })
-			Kit.Novo("Frame", { Name = "Marca", BackgroundTransparency = 1, Size = UDim2.new(1, -6, 1, -6), Position = UDim2.fromOffset(3, 3), ZIndex = 2, Parent = c }, { Kit.Canto(6), Kit.Borda(Color3.new(1, 1, 1), 4) })
-			Kit.Texto({ Nome = "Feito", Texto = "✓", Max = 90, Cor = Cor.Dinheiro, Esp = 5, Z = 3, Pai = c })
+			-- cartões dourados; o último dia mistura rosa, roxo e ciano
+			local c = Kit.Caixa({ Nome = "Dia" .. i, Tam = UDim2.fromOffset(if grande then 150 else 108, 186), Cor = Color3.new(1, 1, 1), Borda = if grande then hex("#FFD9F6") else hex("#FFF3B0"), Esp = 3, Canto = 16, Ordem = i, Pai = fila })
+			local cores = if grande then { "#FF7AD8", "#A855FF", "#3FC8FF" } else { "#FFEFA0", "#FFC42E", "#E08A08" }
+			Kit.Novo("UIGradient", { Name = "Cores", Rotation = if grande then 60 else 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, hex(cores[1])), ColorSequenceKeypoint.new(0.5, hex(cores[2])), ColorSequenceKeypoint.new(1, hex(cores[3])) }), Parent = c })
+			Kit.Brilho(c, if grande then Cor.Rosa else Cor.Amarelo, 16, 3, 1.3)
+			Kit.Texto({ Texto = "DIA " .. i, Max = 24, Esp = 2.5, Tam = UDim2.new(1, -8, 0, 32), Pos = UDim2.fromOffset(4, 6), Pai = c })
+			Kit.Halo(c, Color3.new(1, 1, 1), 96, UDim2.new(0.5, 0, 0, 84))
+			Vitrine.Icone(if grande then "trofeu" else (ICONES[p.Texto] or "trevo"), { Tam = UDim2.new(1, -4, 0, 100), Pos = UDim2.fromOffset(2, 34), Pai = c })
+			Kit.Texto({ Texto = string.gsub(p.Texto, " · ", "\n"), Max = 21, Esp = 2.5, Tam = UDim2.new(1, -10, 0, 48), Pos = UDim2.new(0, 5, 1, -53), Pai = c })
+			Kit.Novo("Frame", { Name = "Escuro", BackgroundColor3 = Cor.Fundo, BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = c }, { Kit.Canto(16) })
+			Kit.Novo("Frame", { Name = "Marca", BackgroundTransparency = 1, Size = UDim2.new(1, -8, 1, -8), Position = UDim2.fromOffset(4, 4), ZIndex = 2, Parent = c }, { Kit.Canto(12), Kit.Borda(Color3.new(1, 1, 1), 4) })
+			local certo = Kit.Icone("certo", { Tam = UDim2.fromOffset(92, 92), Pos = UDim2.fromScale(0.5, 0.5), Ancora = Vector2.new(0.5, 0.5), Z = 3, Pai = c })
+			certo.Name = "Feito"
 			table.insert(ui.Dias, c)
 		end
-		ui.Pegar = Kit.Botao({ Texto = "", Tam = UDim2.fromOffset(420, 64), Pos = UDim2.new(0.5, 0, 0, 194), Ancora = Vector2.new(0.5, 0), Max = 28, Pai = pai, Ao = function()
+		ui.Pegar = Kit.Botao({ Texto = "", Tam = UDim2.fromOffset(440, 62), Pos = UDim2.new(0.5, 0, 0, 206), Ancora = Vector2.new(0.5, 0), Canto = 18, Max = 30, Pai = pai, Ao = function()
 			local ok, r = Rede.Pedir("Diario")
 			if ok then
 				Sons.Tocar("vitoria")
@@ -74,10 +78,10 @@ return function()
 			end
 			atualizar()
 		end })
-		local cod = Kit.Painel({ Nome = "Codigos", Tam = UDim2.new(1, 0, 0, 118), Pos = UDim2.new(0, 0, 1, 0), Ancora = Vector2.new(0, 1), Canto = 8, Pai = pai })
-		Kit.Texto({ Texto = "Tem um código?", Max = 24, Tam = UDim2.new(1, 0, 0, 34), Pos = UDim2.fromOffset(0, 8), Pai = cod })
-		local campo = Kit.Novo("TextBox", { Name = "Campo", Size = UDim2.new(1, -240, 0, 54), Position = UDim2.fromOffset(20, 50), BackgroundColor3 = Cor.Fundo, FontFace = Kit.Fonte, PlaceholderText = "Digite aqui", Text = "", TextColor3 = Cor.Texto, PlaceholderColor3 = Cor.Cinza, TextSize = 24, ClearTextOnFocus = false, Parent = cod }, { Kit.Canto(8), Kit.Borda(nil, 3) })
-		Kit.Botao({ Texto = "Usar", Cor = Cor.Azul, Tam = UDim2.fromOffset(180, 54), Pos = UDim2.new(1, -20, 0, 50), Ancora = Vector2.new(1, 0), Max = 26, Pai = cod, Ao = function()
+		local cod = Kit.Painel({ Nome = "Codigos", Acento = Cor.Ciano, Luz = 0.35, Tam = UDim2.new(1, 0, 0, 112), Pos = UDim2.new(0, 0, 1, 0), Ancora = Vector2.new(0, 1), Pai = pai })
+		Kit.Texto({ Texto = "TEM UM CÓDIGO?", Max = 22, Cor = Cor.Ciano, Alinhar = "Esq", Tam = UDim2.new(1, -40, 0, 30), Pos = UDim2.fromOffset(20, 8), Pai = cod })
+		local campo = Kit.Novo("TextBox", { Name = "Campo", Size = UDim2.new(1, -244, 0, 52), Position = UDim2.fromOffset(20, 44), BackgroundColor3 = Cor.Fundo, FontFace = Kit.Fonte, PlaceholderText = "Digite aqui", Text = "", TextColor3 = Cor.Texto, PlaceholderColor3 = Cor.Linha, TextSize = 25, ClearTextOnFocus = false, Parent = cod }, { Kit.Canto(13), Kit.Borda(nil, 3) })
+		Kit.Botao({ Texto = "USAR", Cor = Cor.Azul, Tam = UDim2.fromOffset(184, 54), Pos = UDim2.new(1, -20, 0, 43), Ancora = Vector2.new(1, 0), Max = 26, Pai = cod, Ao = function()
 			if campo.Text == "" then
 				return
 			end
@@ -92,7 +96,7 @@ return function()
 		end })
 	end
 
-	janela = Kit.Janela({ Nome = "Premios", Titulo = "Prêmios", Icone3D = "presente", Cor = Cor.Vermelho, Tam = Vector2.new(900, 480), Ao = function()
+	janela = Kit.Janela({ Nome = "Premios", Titulo = "Prêmios", Frase = "Sete dias seguidos. Faltou um, recomeça do primeiro.", Icone3D = "presente", Cor = Cor.Amarelo, Tam = Vector2.new(930, 492), Ao = function()
 		if not ui.Pegar then
 			construir()
 		end

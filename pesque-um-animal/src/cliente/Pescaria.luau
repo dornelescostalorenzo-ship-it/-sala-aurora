@@ -52,17 +52,21 @@ end
 local function pintarBarra(alcance: number)
 	ui.Faixas:ClearAllChildren()
 	for _, a in Areas.Lista do
+		ui.Emblemas[a.Id].Visible = false
 		local b0 = math.clamp(barraDaDistancia(alcance, a.Inicio), 0, 1)
 		local b1 = math.clamp(barraDaDistancia(alcance, a.Fim), 0, 1)
 		if b1 > b0 then
-			local f = Novo("Frame", { Name = a.Id, Position = UDim2.fromScale(b0, 0), Size = UDim2.fromScale(b1 - b0, 1), BackgroundColor3 = a.Cor, BorderSizePixel = 0, Parent = ui.Faixas }, { Novo("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 190, 205)), Rotation = 90 }) })
-			if b1 - b0 > 0.1 then
-				Kit.Texto({ Texto = a.Icone, Max = 26, Borda = false, Tam = UDim2.fromScale(1, 0.8), Pos = UDim2.fromScale(0, 0.1), Pai = f })
+			Novo("Frame", { Name = a.Id, Position = UDim2.fromScale(b0, 0), Size = UDim2.fromScale(b1 - b0, 1), BackgroundColor3 = a.Cor, BorderSizePixel = 0, Parent = ui.Faixas }, { Novo("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 200)), Rotation = 90 }) })
+			if b1 - b0 > 0.09 then
+				ui.Emblemas[a.Id].Visible = true
+				ui.Emblemas[a.Id].Position = UDim2.fromScale((b0 + b1) / 2, 0.5)
 			end
 		end
 	end
 	local d, prox = Estado.Dados, Hud.ProximaArea(alcance)
-	ui.Conta.Text = `🎣 {Varas.PorId[d.Vara].Alcance} m  ×  💪 {Formatar.Numero(Formulas.FatorForca(d.Forca))}  =  {math.floor(alcance)} m`
+	ui.Vara.Text = `{Varas.PorId[d.Vara].Alcance} m`
+	ui.Forca.Text = `x{Formatar.Numero(Formulas.FatorForca(d.Forca))}`
+	ui.Total.Text = `{math.floor(alcance)} m`
 	ui.Proxima.Text = if prox then `Treine ou troque de vara para chegar em {prox.Nome} ({prox.Inicio} m)` else "Você alcança o oceano inteiro!"
 end
 
@@ -268,6 +272,7 @@ local function mordeu(d)
 		return
 	end
 	fase("mordeu")
+	Voo.Mordeu()
 	Sons.Tocar("fisgou")
 	Sons.Nota(12, 0.8)
 	Camera.Tremer(0.35, 0.5)
@@ -279,10 +284,10 @@ local function mordeu(d)
 	end
 	-- anel que fecha: puxou antes de fechar = PERFEITO
 	ui.Anel.Size = UDim2.fromScale(1.7, 1.7)
-	ui.Anel.UIStroke.Color = Cor.Roxo
+	ui.Anel.UIStroke.Color = Cor.Rosa
 	ui.Anel.UIStroke.Transparency = 0
 	Kit.Anima(ui.Anel, Config.JanelaPerfeita, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Linear)
-	Kit.Vestir(ui.BotaoPuxar, "PERFEITO!", Cor.Roxo)
+	Kit.Vestir(ui.BotaoPuxar, "PERFEITO!", Cor.Rosa)
 	local meu = lance
 	task.delay(Config.JanelaPerfeita, function()
 		if lance == meu and Pescaria.Fase == "mordeu" then
@@ -341,8 +346,7 @@ end
 
 local function vestirAuto()
 	for _, b in { ui.Auto, ui.AutoHud } do
-		b.BackgroundColor3 = if Pescaria.Auto then Cor.Verde else Cor.Cinza
-		b.Rotulo.Text = if Pescaria.Auto then "Parar" else "Auto"
+		b.Rotulo.Text = if Pescaria.Auto then "PARAR" else "AUTO"
 	end
 	ui.Auto.Visible = Pescaria.Auto
 	ui.AutoHud.Visible = not Pescaria.Auto and Pescaria.PodeAuto()
@@ -384,18 +388,34 @@ end
 -- MONTAGEM -----------------------------------------------------------------------------------------------------------
 local function montar()
 	-- barra de força
-	ui.Mira = Novo("Frame", { Name = "Mira", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -112), Size = UDim2.fromOffset(660, 184), BackgroundTransparency = 1, Visible = false, Parent = Kit.Topo })
-	ui.Metros = Kit.Texto({ Nome = "Metros", Texto = "", Max = 52, Ital = true, Esp = 5, Tam = UDim2.new(1, 0, 0, 58), Pai = ui.Mira })
-	local caixa = Kit.Caixa({ Nome = "Barra", Tam = UDim2.new(1, 0, 0, 54), Pos = UDim2.fromOffset(0, 62), Cor = Cor.Noite, Canto = 10, Esp = 5, Pai = ui.Mira })
-	ui.Faixas = Novo("CanvasGroup", { Name = "Faixas", Size = UDim2.new(1, -12, 1, -12), Position = UDim2.fromOffset(6, 6), BackgroundTransparency = 1, Parent = caixa }, { Kit.Canto(6) })
-	ui.Marca = Kit.Caixa({ Nome = "Marca", Tam = UDim2.new(0, 14, 1, 22), Pos = UDim2.fromScale(0, 0.5), Ancora = Vector2.new(0.5, 0.5), Cor = Cor.Branco, Canto = 7, Esp = 4, Z = 3, Pai = caixa })
-	ui.Conta = Kit.Texto({ Nome = "Conta", Texto = "", Max = 26, Esp = 3.5, Tam = UDim2.new(1, 0, 0, 32), Pos = UDim2.fromOffset(0, 124), Pai = ui.Mira })
-	ui.Proxima = Kit.Texto({ Nome = "Proxima", Texto = "", Max = 20, Esp = 2.5, Tam = UDim2.new(1, 0, 0, 26), Pos = UDim2.fromOffset(0, 157), Pai = ui.Mira })
+	ui.Mira = Novo("Frame", { Name = "Mira", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -112), Size = UDim2.fromOffset(660, 196), BackgroundTransparency = 1, Visible = false, Parent = Kit.Topo })
+	ui.Metros = Kit.Texto({ Nome = "Metros", Texto = "", Max = 54, Esp = 4.5, Tam = UDim2.new(1, 0, 0, 58), Pai = ui.Mira })
+	local caixa = Kit.Caixa({ Nome = "Barra", Tam = UDim2.new(1, 0, 0, 54), Pos = UDim2.fromOffset(0, 62), Cor = Cor.Noite, Borda = Cor.Branco, Canto = 18, Esp = 4, Pai = ui.Mira })
+	Kit.Brilho(caixa, Cor.Ciano, 18, 4, 1.2)
+	ui.Faixas = Novo("CanvasGroup", { Name = "Faixas", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = caixa }, { Kit.Canto(18) })
+	ui.Emblemas = {}
+	for _, a in Areas.Lista do
+		ui.Emblemas[a.Id] = Kit.Icone(a.Icone, { Tam = UDim2.fromOffset(56, 56), Ancora = Vector2.new(0.5, 0.5), Z = 2, Pai = caixa })
+		ui.Emblemas[a.Id].Visible = false
+	end
+	ui.Marca = Kit.Caixa({ Nome = "Marca", Tam = UDim2.new(0, 14, 1, 24), Pos = UDim2.fromScale(0, 0.5), Ancora = Vector2.new(0.5, 0.5), Cor = Cor.Branco, Borda = Cor.Rosa, Canto = 7, Esp = 4, Z = 3, Pai = caixa })
+	-- a conta do alcance: vara x força = metros
+	local conta = Novo("Frame", { Name = "Conta", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38), Position = UDim2.fromOffset(0, 127), Parent = ui.Mira }, {
+		Novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	for i, q in { { "Vara", "vara", Cor.Dinheiro, 134 }, { "Forca", "halter", Cor.Laranja, 134 }, { "Total", "anzol", Cor.Ciano, 146 } } do
+		if i == 3 then
+			Kit.Texto({ Nome = "Igual", Texto = "=", Max = 32, Tam = UDim2.fromOffset(22, 38), Ordem = 5, Pai = conta })
+		end
+		local _, t = Kit.Pilula({ Nome = q[1], Icone3D = q[2], Cor = q[3], Tam = UDim2.fromOffset(q[4], 36), Max = 24, Ordem = i * 2, Pai = conta })
+		ui[q[1]] = t
+	end
+	ui.Proxima = Kit.Texto({ Nome = "Proxima", Texto = "", Max = 20, Esp = 2, Tam = UDim2.new(1, 0, 0, 26), Pos = UDim2.fromOffset(0, 170), Pai = ui.Mira })
 
 	-- espera
 	ui.Espera = Novo("Frame", { Name = "Espera", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.fromOffset(460, 110), BackgroundTransparency = 1, Visible = false, Parent = Kit.Topo })
 	Kit.Texto({ Texto = "", Max = 28, Tam = UDim2.new(1, 0, 0, 40), Pai = ui.Espera })
-	Kit.Botao({ Nome = "Recolher", Texto = "Recolher a linha", Cor = Cor.Cinza, Tam = UDim2.fromOffset(240, 54), Pos = UDim2.new(0.5, 0, 1, 0), Ancora = Vector2.new(0.5, 1), Max = 24, Pai = ui.Espera, Ao = function()
+	Kit.Botao({ Nome = "Recolher", Texto = "Recolher a linha", Cor = Cor.Roxo, Tam = UDim2.fromOffset(250, 54), Pos = UDim2.new(0.5, 0, 1, 0), Ancora = Vector2.new(0.5, 1), Max = 25, Pai = ui.Espera, Ao = function()
 		if Pescaria.Auto then
 			Pescaria.AlternarAuto()
 		else
@@ -405,24 +425,18 @@ local function montar()
 
 	-- puxar: a tela inteira é botão
 	ui.Puxar = Novo("TextButton", { Name = "Puxar", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Visible = false, Parent = Kit.Topo })
-	local bt = Kit.Botao({ Nome = "BotaoPuxar", Texto = "PUXAR!", Cor = Cor.Verde, Tam = UDim2.fromOffset(220, 220), Pos = UDim2.new(0.5, 0, 1, -34), Ancora = Vector2.new(0.5, 1), Canto = 110, Max = 46, Esp = 6, Pai = ui.Puxar })
-	bt.Brilho:Destroy()
+	local bt = Kit.Botao({ Nome = "BotaoPuxar", Texto = "PUXAR!", Cor = Cor.Verde, Tam = UDim2.fromOffset(220, 220), Pos = UDim2.new(0.5, 0, 1, -34), Ancora = Vector2.new(0.5, 1), Canto = 110, Max = 52, Esp = 6, EspTexto = 4, Beirada = 12, Luz = 1.4, Pai = ui.Puxar })
 	ui.BotaoPuxar = bt
-	ui.Anel = Novo("Frame", { Name = "Anel", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.7, 1.7), BackgroundTransparency = 1, Parent = bt }, { Kit.Redondo(), Novo("UIStroke", { Thickness = 9, Color = Cor.Roxo }) })
+	ui.Anel = Novo("Frame", { Name = "Anel", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.7, 1.7), BackgroundTransparency = 1, Parent = bt }, { Kit.Redondo(), Novo("UIStroke", { Thickness = 9, Color = Cor.Rosa }) })
 	ui.Puxar.MouseButton1Down:Connect(puxar)
 	bt.MouseButton1Down:Connect(puxar)
 
 	-- botão da pesca automática: um no painel normal, outro durante a pescaria
 	local function auto(pai, pos)
-		local b = Kit.Botao({ Nome = "Auto", Texto = "Auto", Cor = Cor.Cinza, Tam = UDim2.fromOffset(74, 74), Pos = pos, Ancora = Vector2.new(0, 1), Max = 18, Esp = 4, Z = 5, Pai = pai, Ao = Pescaria.AlternarAuto })
-		b.Rotulo.Size = UDim2.new(1, 8, 0, 22)
-		b.Rotulo.Position = UDim2.new(0, -4, 1, -22)
-		b.Rotulo.ZIndex = 6
-		Kit.Icone("robo", { Tam = UDim2.fromOffset(62, 62), Pos = UDim2.new(0.5, 0, 0, -6), Ancora = Vector2.new(0.5, 0), Z = 5, Pai = b })
-		return b
+		return Kit.Quadrado({ Nome = "Auto", Icone3D = "robo", Cor = if pai == Kit.Topo then Cor.Rosa else Cor.Ciano, Lado = 78, Pos = pos, Ancora = Vector2.new(0, 1), Z = 5, Pai = pai, Ao = Pescaria.AlternarAuto })
 	end
-	ui.AutoHud = auto(Kit.Principal, UDim2.new(0.5, 194, 1, -21))
-	ui.Auto = auto(Kit.Topo, UDim2.new(0.5, 250, 1, -21))
+	ui.AutoHud = auto(Kit.Principal, UDim2.new(0.5, 208, 1, -22))
+	ui.Auto = auto(Kit.Topo, UDim2.new(0.5, 250, 1, -22))
 	ui.AutoHud.Visible = false
 	ui.Auto.Visible = false
 end

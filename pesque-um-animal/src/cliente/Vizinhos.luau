@@ -63,7 +63,7 @@ end
 
 -- Ladrão à vista: contorno vermelho no bandido até resolver.
 local function alarme(d)
-	Avisos.Mostrar(`🚨 {d.Nome} está levando seu animal: {Animais.PorId[d.Animal].Nome}!`, "erro")
+	Avisos.Mostrar(`{d.Nome} está levando seu animal: {Animais.PorId[d.Animal].Nome}!`, "erro")
 	for i = 0, 3 do
 		task.delay(i * 0.22, Sons.Tocar, "alarme", { Tom = if i % 2 == 0 then 1 else 1.3 })
 	end
@@ -103,7 +103,7 @@ local function renasceu(d)
 		Sons.Tocar("vitoria", { Em = if jogador == Players.LocalPlayer then nil else raiz })
 	end
 	if jogador ~= Players.LocalPlayer then
-		Avisos.Mostrar(`🌟 {d.Nome} renasceu pela {d.Vezes}ª vez!`, "sorte")
+		Avisos.Mostrar(`{d.Nome} renasceu pela {d.Vezes}ª vez!`, "sorte")
 	end
 end
 

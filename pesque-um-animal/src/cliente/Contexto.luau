@@ -92,25 +92,25 @@ local function decidir()
 	end
 	janelas(raiz)
 	if Pescaria.Fase == "mirando" then
-		return Hud.Acao("lancar", "SOLTE!", Cor.Laranja)
+		return Hud.Acao("lancar", "SOLTE!", Cor.Laranja, nil, "anzol")
 	elseif Pescaria.Fase ~= "livre" then
 		return Hud.Acao("")
 	end
 	local d = Estado.Dados
 	if eu:GetAttribute("Treinando") then
 		local ganho = Formulas.GanhoTreino(d.Treino) * d.MultForca
-		return Hud.Acao("treinar", "💪 TOQUE RÁPIDO!", Cor.Laranja, `Treinando: +{Formatar.Numero(ganho)} força/s · toque para acelerar`)
+		return Hud.Acao("treinar", "TOQUE RÁPIDO!", Cor.Laranja, `Treinando: +{Formatar.Numero(ganho)} força/s · toque para acelerar`, "halter")
 	end
 	local base = Fazenda.Minha()
 	if Config.RouboAtivo and base and perto(raiz, base.Modelo.Tranca.PrimaryPart, 6.5) then
 		local f, falta = Fazenda.Tranca()
-		return Hud.Acao("trancar", if f == "livre" then "🔒 TRANCAR BASE" elseif f == "trancada" then `Trancada {Formatar.Tempo(falta)}` else `Recarrega {Formatar.Tempo(falta)}`, if f == "livre" then Cor.Vermelho else Cor.Cinza)
+		return Hud.Acao("trancar", if f == "livre" then "TRANCAR BASE" elseif f == "trancada" then `Trancada {Formatar.Tempo(falta)}` else `Recarrega {Formatar.Tempo(falta)}`, if f == "livre" then Cor.Roxo else Cor.Cinza, nil, "cadeado")
 	end
 	if Hud.NaPraia() then
 		if eu:GetAttribute("Carregando") then
 			return Hud.Acao("")
 		end
-		return Hud.Acao("lancar", if Pescaria.Auto then "PESCANDO..." else "🎣 SEGURE E SOLTE", Cor.Verde, "Segure para mirar a distância e solte para lançar")
+		return Hud.Acao("lancar", if Pescaria.Auto then "PESCANDO..." else "SEGURE E SOLTE", Cor.Verde, "Segure para mirar a distância e solte para lançar", "anzol")
 	end
 	Hud.Acao("")
 end

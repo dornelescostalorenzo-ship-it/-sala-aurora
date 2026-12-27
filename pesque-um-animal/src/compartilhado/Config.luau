@@ -60,10 +60,10 @@ Config.RenascerBonusSorte = 0.12
 -- Passes de Robux ----------------------------------------------------------
 -- Crie os passes no Creator Hub e cole o ID aqui. Com ID 0 o passe fica escondido.
 Config.Passes = {
-	{ Chave = "Dinheiro2x", Id = 0, Nome = "2x Dinheiro", Descricao = "Todos os animais rendem o dobro, para sempre.", Icone = "💰" },
-	{ Chave = "Sorte2x", Id = 0, Nome = "2x Sorte", Descricao = "Dobra a chance de fisgar raridades altas.", Icone = "🍀" },
-	{ Chave = "Forca2x", Id = 0, Nome = "2x Força", Descricao = "Treine em metade do tempo.", Icone = "💪" },
-	{ Chave = "AutoPesca", Id = 0, Nome = "Pesca automática", Descricao = "Libera a pesca automática sem precisar renascer.", Icone = "🤖" },
+	{ Chave = "Dinheiro2x", Id = 0, Nome = "2x Dinheiro", Descricao = "Todos os animais rendem o dobro, para sempre.", Icone = "dinheiro" },
+	{ Chave = "Sorte2x", Id = 0, Nome = "2x Sorte", Descricao = "Dobra a chance de fisgar raridades altas.", Icone = "trevo" },
+	{ Chave = "Forca2x", Id = 0, Nome = "2x Força", Descricao = "Treine em metade do tempo.", Icone = "halter" },
+	{ Chave = "AutoPesca", Id = 0, Nome = "Pesca automática", Descricao = "Libera a pesca automática sem precisar renascer.", Icone = "robo" },
 }
 
 -- Códigos promocionais (em MAIÚSCULAS) --------------------------------------

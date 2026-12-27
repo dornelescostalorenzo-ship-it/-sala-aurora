@@ -227,7 +227,7 @@ function Bases.Expulsar(base)
 			local raiz = Nucleo.Corpo(jogador)
 			if raiz and Bases.Dentro(base, raiz.Position) then
 				jogador.Character:PivotTo(base.Nucleo.CFrame * CFrame.new(-9.5 + math.random(-5, 5), 3.2, 5))
-				Nucleo.Avisar(jogador, "🔒 A base foi trancada e você foi colocado para fora.", "erro")
+				Nucleo.Avisar(jogador, "A base foi trancada e você foi colocado para fora.", "erro")
 			end
 		end
 	end

@@ -25,7 +25,7 @@ local function disco(x, y, z)
 	return Em(x, y, z, -90, 0, 0)
 end
 local function patinha(o, q, k, c)
-	local m = o:De("Foil")
+	local m = o:De(LISO)
 	m:Bola(No(q, 0, -0.28 * k, 0), 0.56 * k, 0.44 * k, 0.16 * k, c, { U = 14, V = 8 })
 	for i = 0, 3 do
 		local x = (i - 1.5) * 0.36 * k
@@ -79,7 +79,7 @@ T.ic_mochila = function(o)
 		end
 	end
 	o:De("Leather"):Caixa(Em(0, -0.12, -1.2), 0.42, 1.2, 0.16, cor("#7A4A2C"), 0.05)
-	o:De("Foil"):Caixa(Em(0, -0.42, -1.3), 0.74, 0.56, 0.16, cor("#FFD23F"), 0.08)
+	o:De(LISO):Caixa(Em(0, -0.42, -1.3), 0.74, 0.56, 0.16, cor("#FFD23F"), 0.08)
 	o:De("Leather"):Caixa(Em(0, -0.42, -1.36), 0.34, 0.24, 0.12, cor("#7A4A2C"), 0)
 	-- colchonete enrolado em cima
 	o:De("Fabric"):Torno(Em(-1.6, 1.72, 0.05, 0, 0, -90), { { 0, 0 }, { 0.52, 0 }, { 0.58, 0.1 }, { 0.58, 3.1 }, { 0.52, 3.2 }, { 0, 3.2 } }, 16, function(t, a)
@@ -99,7 +99,7 @@ T.ic_livro = function(o)
 	end
 	o:De("Leather"):Tubo({ vec(1.45, -1.9, 0), vec(1.45, 0, 0), vec(1.45, 1.9, 0) }, 0.56, tom(roxo, -0.16), { Lados = 12, Fecha = true, Achata = 0.62 })
 	for _, y in { -1.2, 0, 1.2 } do
-		o:De("Foil"):Toro(Em(1.45, y, 0), 0.5, 0.09, 14, 6, ouro)
+		o:De(LISO):Toro(Em(1.45, y, 0), 0.5, 0.09, 14, 6, ouro)
 	end
 	for i = 0, 7 do -- folhas
 		o:De(LISO):Caixa(Em(-0.06, 0, -0.29 + i * 0.083), 2.78, 3.48, 0.07, if i % 2 == 0 then cor("#FFF6E0") else cor("#E2D3AE"), 0)
@@ -115,7 +115,7 @@ T.ic_livro = function(o)
 				k = { k[1], k[3], k[2] }
 			end
 			if x < 0 or true then
-				o:De("Foil"):Recorte(q, k, 0.12, ouro)
+				o:De(LISO):Recorte(q, k, 0.12, ouro)
 			end
 		end
 	end
@@ -124,8 +124,8 @@ T.ic_livro = function(o)
 end
 
 T.ic_estrela = function(o)
-	estrela(o, "Foil", frente(0, -0.12, 0.1), 2.3, 0.5, cor("#F08A1C"))
-	estrela(o, "Foil", frente(0, -0.12, -0.12), 1.86, 0.72, cor("#FFD23F"))
+	estrela(o, LISO, frente(0, -0.12, 0.1), 2.3, 0.5, cor("#F08A1C"))
+	estrela(o, LISO, frente(0, -0.12, -0.12), 1.86, 0.72, cor("#FFD23F"))
 end
 
 T.ic_presente = function(o)
@@ -155,11 +155,11 @@ end
 
 T.ic_engrenagem = function(o)
 	local c = cor("#C2CDE2")
-	o:De("Metal"):Recorte(frente(0, 0, 0), Malha.Engrenagem(9, 1.5, 2.05), 0.8, c, { Chanfro = 0.14, Lado = tom(c, -0.3) })
-	o:De("Metal"):Torno(disco(0, 0, 0), { { 1.32, 0.36 }, { 1.24, 0.5 }, { 1.02, 0.5 }, { 0.94, 0.38 }, { 0.9, 0.2 } }, 26, function(t)
+	o:De(LISO):Recorte(frente(0, 0, 0), Malha.Engrenagem(9, 1.5, 2.05), 0.8, c, { Chanfro = 0.14, Lado = tom(c, -0.3) })
+	o:De(LISO):Torno(disco(0, 0, 0), { { 1.32, 0.36 }, { 1.24, 0.5 }, { 1.02, 0.5 }, { 0.94, 0.38 }, { 0.9, 0.2 } }, 26, function(t)
 		return if t < 0.6 then tom(c, 0.2) else cor("#6E7C9A")
 	end)
-	o:De("Metal"):Torno(disco(0, 0, 0), { { 0.94, 0.3 }, { 0.66, 0.34 }, { 0.6, 0.6 }, { 0.46, 0.62 }, { 0.42, 0.3 }, { 0, 0.28 } }, 22, function(t)
+	o:De(LISO):Torno(disco(0, 0, 0), { { 0.94, 0.3 }, { 0.66, 0.34 }, { 0.6, 0.6 }, { 0.46, 0.62 }, { 0.42, 0.3 }, { 0, 0.28 } }, 22, function(t)
 		return if t > 0.7 then cor("#262C3E") elseif t > 0.3 then cor("#FFC93A") else cor("#7E8CAA")
 	end)
 	for i = 0, 5 do
@@ -185,7 +185,7 @@ T.ic_praia = function(o)
 		return if i == 1 and j % 2 == 1 then 0.93 else 1
 	end })
 	o:De("Fabric"):Torno(No(q, 0, 1.5, 0), { { 0, 1.1 }, { 0.8, 0.9 }, { 1.45, 0.45 }, { 1.82, 0 } }, 16, cor("#C22A34"))
-	o:De("Foil"):Bola(No(q, 0, 2.95, 0), 0.15, 0.15, 0.15, cor("#FFD23F"), { U = 9, V = 6 })
+	o:De(LISO):Bola(No(q, 0, 2.95, 0), 0.15, 0.15, 0.15, cor("#FFD23F"), { U = 9, V = 6 })
 	o:De(LISO):Bola(Em(-1, -0.95, -0.75, 20, 0, 24), 0.48, 0.48, 0.48, function(x, _, z)
 		local a = math.atan2(x, z) / (2 * pi) * 6
 		return if floor(a + 6) % 2 == 0 then cor("#FFFFFF") else cor(({ "#22B4FF", "#FFC928", "#F0383C" })[floor((a + 6) / 2) % 3 + 1])
@@ -209,7 +209,7 @@ T.ic_casa = function(o)
 	end
 	o:De(LISO):Tubo({ vec(0, 1.92, -1.4), vec(0, 1.92, 1.4) }, 0.15, tom(tel, 0.2), { Lados = 8, Fecha = true })
 	o:De("Wood"):Recorte(frente(0, -1.68, -1.08), { { -0.42, 0 }, { 0.42, 0 }, { 0.42, 0.9 }, { 0.26, 1.2 }, { 0, 1.32 }, { -0.26, 1.2 }, { -0.42, 0.9 } }, 0.16, cor("#A5642F"), { Chanfro = 0.04 })
-	o:De("Foil"):Bola(Em(-0.24, -1.1, -1.2), 0.07, 0.07, 0.07, cor("#FFD23F"), { U = 8, V = 5 })
+	o:De(LISO):Bola(Em(-0.24, -1.1, -1.2), 0.07, 0.07, 0.07, cor("#FFD23F"), { U = 8, V = 5 })
 	for _, s in { -1, 1 } do
 		o:De("Neon"):Caixa(Em(0.9 * s, -0.55, -1.06), 0.5, 0.56, 0.08, cor("#FFE58A"), 0)
 		o:Moldura("Wood", frente(0.9 * s, -0.55, -1.08), 0.5, 0.56, 0.12, 0.14, cor("#FFFFFF"), { Travessas = { 0 }, Longarinas = { 0 } })
@@ -267,7 +267,7 @@ end
 
 local function moeda(o, q, r, esp)
 	local ouro = cor("#FFC52E")
-	o:De("Foil"):Torno(q, { { 0, -esp }, { r, -esp }, { r, esp }, { r * 0.84, esp }, { r * 0.8, esp * 0.55 }, { 0, esp * 0.55 } }, 26, function(t, _, _, j)
+	o:De(LISO):Torno(q, { { 0, -esp }, { r, -esp }, { r, esp }, { r * 0.84, esp }, { r * 0.8, esp * 0.55 }, { 0, esp * 0.55 } }, 26, function(t, _, _, j)
 		return if t > 0.7 then cor("#F0A41C") elseif t > 0.15 and t < 0.5 and j % 2 == 0 then tom(ouro, -0.2) else ouro
 	end)
 end
@@ -293,7 +293,7 @@ end
 T.ic_halter = function(o)
 	local q = Em(0, 0, 0, 0, 24, -26)
 	local aco = cor("#E4ECF7")
-	o:De("Foil"):Tubo({ por(q, -2.2, 0, 0), por(q, 2.2, 0, 0) }, 0.22, aco, { Lados = 10, Fecha = true })
+	o:De(LISO):Tubo({ por(q, -2.2, 0, 0), por(q, 2.2, 0, 0) }, 0.22, aco, { Lados = 10, Fecha = true })
 	for i = -2, 2 do
 		o:De("Rubber"):Torno(No(q, i * 0.24, 0, 0, 0, 0, 90), { { 0.24, -0.1 }, { 0.34, 0 }, { 0.24, 0.1 } }, 12, cor("#3A4258"))
 	end
@@ -332,7 +332,7 @@ end
 T.ic_ferramenta = function(o)
 	-- chave de boca atrás, martelo na frente
 	local c = No(frente(0, 0, 0.45), 0, 0, 0, 0, 0, -38)
-	o:De("Metal"):Recorte(c, { { -0.3, -1.6 }, { -0.62, -1.9 }, { -0.4, -2.35 }, { 0.4, -2.35 }, { 0.62, -1.9 }, { 0.3, -1.6 }, { 0.3, 1 }, { 0.8, 1.4 }, { 0.8, 2.1 }, { 0.42, 2.4 }, { 0.42, 1.75 }, { 0, 1.5 }, { -0.42, 1.75 }, { -0.42, 2.4 }, { -0.8, 2.1 }, { -0.8, 1.4 }, { -0.3, 1 } }, 0.42, cor("#7FB2FF"), { Chanfro = 0.1 })
+	o:De(LISO):Recorte(c, { { -0.3, -1.6 }, { -0.62, -1.9 }, { -0.4, -2.35 }, { 0.4, -2.35 }, { 0.62, -1.9 }, { 0.3, -1.6 }, { 0.3, 1 }, { 0.8, 1.4 }, { 0.8, 2.1 }, { 0.42, 2.4 }, { 0.42, 1.75 }, { 0, 1.5 }, { -0.42, 1.75 }, { -0.42, 2.4 }, { -0.8, 2.1 }, { -0.8, 1.4 }, { -0.3, 1 } }, 0.42, cor("#7FB2FF"), { Chanfro = 0.1 })
 	local q = No(frente(0, 0, -0.35), 0, 0, 0, 0, 0, 38)
 	o:De("Wood"):Tubo({ por(q, 0, -2.3, 0), por(q, 0, -1, 0), por(q, 0, 0.5, 0), por(q, 0, 1.4, 0) }, function(t)
 		return 0.34 - 0.1 * sin(t * pi)
@@ -341,7 +341,7 @@ T.ic_ferramenta = function(o)
 	end, { Lados = 10, Fecha = true })
 	o:De("Rubber"):Tubo({ por(q, 0, -2.35, 0), por(q, 0, -0.9, 0) }, 0.38, cor("#E8403C"), { Lados = 10, Fecha = true })
 	local h = No(q, 0, 1.4, 0, 0, 0, 90)
-	o:De("Metal"):Torno(h, { { 0, -1.35 }, { 0.6, -1.35 }, { 0.68, -1.2 }, { 0.68, -0.86 }, { 0.44, -0.66 }, { 0.5, -0.4 }, { 0.5, 0.4 }, { 0.36, 0.62 }, { 0.2, 1.4 }, { 0, 1.46 } }, 14, cor("#AEB9CE"))
+	o:De(LISO):Torno(h, { { 0, -1.35 }, { 0.6, -1.35 }, { 0.68, -1.2 }, { 0.68, -0.86 }, { 0.44, -0.66 }, { 0.5, -0.4 }, { 0.5, 0.4 }, { 0.36, 0.62 }, { 0.2, 1.4 }, { 0, 1.46 } }, 14, cor("#AEB9CE"))
 end
 
 T.ic_peixe = function(o)
@@ -378,36 +378,36 @@ T.ic_robo = function(o)
 	o:De("Glass0"):Caixa(Em(0, 0.05, -1.12), 2.24, 1.24, 0.2, cor("#1A2140"), 0.14)
 	for _, s in { -1, 1 } do
 		o:De("Neon"):Bola(Em(0.54 * s, 0.1, -1.22), 0.27, 0.34, 0.08, cor("#4DE8FF"), { U = 14, V = 8 })
-		o:De("Metal"):Torno(Em(1.5 * s, -0.1, 0, 0, 0, -90 * s), { { 0, 0 }, { 0.66, 0 }, { 0.66, 0.24 }, { 0.46, 0.4 }, { 0.4, 0.56 }, { 0, 0.58 } }, 16, cor("#FF8A2B"))
+		o:De(LISO):Torno(Em(1.5 * s, -0.1, 0, 0, 0, -90 * s), { { 0, 0 }, { 0.66, 0 }, { 0.66, 0.24 }, { 0.46, 0.4 }, { 0.4, 0.56 }, { 0, 0.58 } }, 16, cor("#FF8A2B"))
 		o:Prego(vec(1.16 * s, -1.05, -1.17), -Z, 0.11)
 	end
 	o:De("Neon"):Tubo(Malha.Suave({ vec(-0.4, -0.3, -1.24), vec(0, -0.42, -1.24), vec(0.4, -0.3, -1.24) }, 4), 0.055, cor("#4DE8FF"), { Lados = 6, Fecha = true })
 	for i = -2, 2 do
-		o:De("Metal"):Caixa(Em(i * 0.22, -0.98, -1.15), 0.12, 0.34, 0.1, cor("#7C8AA8"), 0.03)
+		o:De(LISO):Caixa(Em(i * 0.22, -0.98, -1.15), 0.12, 0.34, 0.1, cor("#7C8AA8"), 0.03)
 	end
-	o:De("Metal"):Torno(Em(0, 1.1, 0), { { 0.44, 0 }, { 0.4, 0.2 }, { 0.12, 0.28 }, { 0.12, 0.8 }, { 0, 0.8 } }, 14, cor("#7C8AA8"))
+	o:De(LISO):Torno(Em(0, 1.1, 0), { { 0.44, 0 }, { 0.4, 0.2 }, { 0.12, 0.28 }, { 0.12, 0.8 }, { 0, 0.8 } }, 14, cor("#7C8AA8"))
 	o:De("Neon"):Bola(Em(0, 2.05, 0), 0.36, 0.36, 0.36, cor("#FF5A4C"), { U = 14, V = 9 })
 end
 
 T.ic_trofeu = function(o)
 	local ouro = cor("#FFC93A")
-	o:De("Foil"):Torno(Em(0, 0, 0), { { 0, -1.3 }, { 0.7, -1.28 }, { 0.3, -1 }, { 0.24, -0.7 }, { 0.46, -0.5 }, { 0.3, -0.36 }, { 0.7, -0.1 }, { 1.12, 0.6 }, { 1.26, 1.5 }, { 1.4, 1.62 }, { 1.4, 1.84 }, { 1.2, 1.84 }, { 1.08, 1.5 }, { 0, 0.4 } }, 26, function(t, a)
+	o:De(LISO):Torno(Em(0, 0, 0), { { 0, -1.3 }, { 0.7, -1.28 }, { 0.3, -1 }, { 0.24, -0.7 }, { 0.46, -0.5 }, { 0.3, -0.36 }, { 0.7, -0.1 }, { 1.12, 0.6 }, { 1.26, 1.5 }, { 1.4, 1.62 }, { 1.4, 1.84 }, { 1.2, 1.84 }, { 1.08, 1.5 }, { 0, 0.4 } }, 26, function(t, a)
 		return tom(if t > 0.78 then cor("#C27F12") else ouro, 0.12 * sin(a * 2 * pi * 2) + (if t > 0.6 and t < 0.78 then 0.2 else 0))
 	end)
 	for _, s in { -1, 1 } do
-		argola(o, "Foil", { vec(1.2 * s, 1.3, 0), vec(1.95 * s, 1.4, 0), vec(2 * s, 0.6, 0), vec(1.4 * s, 0, 0), vec(0.86 * s, 0.1, 0) }, 0.15, tom(ouro, -0.06))
+		argola(o, LISO, { vec(1.2 * s, 1.3, 0), vec(1.95 * s, 1.4, 0), vec(2 * s, 0.6, 0), vec(1.4 * s, 0, 0), vec(0.86 * s, 0.1, 0) }, 0.15, tom(ouro, -0.06))
 	end
 	o:De("Marble"):Caixa(Em(0, -1.6, 0), 1.9, 0.6, 1.5, cor("#3A3560"), 0.1)
 	o:De("Marble"):Caixa(Em(0, -1.96, 0), 2.3, 0.3, 1.8, cor("#2A2648"), 0.08)
-	o:De("Foil"):Caixa(Em(0, -1.6, -0.76), 1.1, 0.3, 0.06, ouro, 0.03)
+	o:De(LISO):Caixa(Em(0, -1.6, -0.76), 1.1, 0.3, 0.06, ouro, 0.03)
 	estrela(o, LISO, frente(0, 0.82, -1.12), 0.6, 0.16, cor("#FFFFFF"))
 end
 
 T.ic_cadeado = function(o)
 	local c = cor("#FFC52E")
-	o:De("Foil"):Caixa(Em(0, -0.7, 0), 2.9, 2.4, 1.3, c, 0.34, tom(c, 0.16))
-	o:De("Foil"):Caixa(Em(0, -0.7, -0.6), 2.2, 1.7, 0.2, tom(c, -0.1), 0.12)
-	argola(o, "Metal", { vec(-0.86, 0.3, 0), vec(-0.9, 1.2, 0), vec(-0.5, 1.95, 0), vec(0, 2.14, 0), vec(0.5, 1.95, 0), vec(0.9, 1.2, 0), vec(0.86, 0.3, 0) }, 0.27, cor("#C2CDE2"), 10)
+	o:De(LISO):Caixa(Em(0, -0.7, 0), 2.9, 2.4, 1.3, c, 0.34, tom(c, 0.16))
+	o:De(LISO):Caixa(Em(0, -0.7, -0.6), 2.2, 1.7, 0.2, tom(c, -0.1), 0.12)
+	argola(o, LISO, { vec(-0.86, 0.3, 0), vec(-0.9, 1.2, 0), vec(-0.5, 1.95, 0), vec(0, 2.14, 0), vec(0.5, 1.95, 0), vec(0.9, 1.2, 0), vec(0.86, 0.3, 0) }, 0.27, cor("#C2CDE2"), 10)
 	o:De(LISO):Torno(disco(0, -0.5, -0.68), { { 0.34, 0 }, { 0.32, 0.06 }, { 0, 0.06 } }, 16, cor("#3A2810"))
 	o:De(LISO):Recorte(frente(0, -0.98, -0.71), { { -0.3, -0.42 }, { 0.3, -0.42 }, { 0.14, 0.42 }, { -0.14, 0.42 } }, 0.08, cor("#3A2810"))
 	for _, x in { -1.16, 1.16 } do

@@ -24,7 +24,7 @@ return function(D)
 		end
 		P.parede("Barreira", V3(620, 120, 2), CF(0, 58, LINHA - 1.8))
 		-- letras gigantes, como a "zona segura" dos jogos do gênero
-		for _, q in { { 0, "🎣  ZONA DE PESCA  🎣", 150, 13, 13, "#FFFFFF" }, { -122, "NÃO PASSE DA LINHA", 74, 8, 9.4, "#FF4B5C" }, { 122, "NÃO PASSE DA LINHA", 74, 8, 9.4, "#FF4B5C" } } do
+		for _, q in { { 0, "ZONA DE PESCA", 150, 13, 13, "#FFFFFF" }, { -122, "NÃO PASSE DA LINHA", 74, 8, 9.4, "#FF4B5C" }, { 122, "NÃO PASSE DA LINHA", 74, 8, 9.4, "#FF4B5C" } } do
 			local p = bloco("Letras", V3(q[3], q[4], 0.1), deitada(q[1], 0.14, q[5]), "#FFFFFF", nil, { Transp = 1, Sombra = false })
 			P.texto(p, "Front", { { T = q[2], H = 0.94, Y = 0.5, W = 0.98, Cor = q[6], Esp = 7 } }, { Ppe = 14, Luz = 0.6 })
 		end
@@ -264,7 +264,7 @@ return function(D)
 				local pg = bloco("Pagina", V3(7, 9.2, 0.5), livro * CF(3.8 * s, 0, -0.85), "#FFF8E6", nil, { Sombra = false })
 				P.texto(pg, "Front", if s == -1
 					then { { T = "84", H = 0.44, Y = 0.3, Cor = "#7A3FE0", Contorno = "#FFFFFF" }, { T = "animais", H = 0.2, Y = 0.62, Cor = "#5A4430", Contorno = false }, { T = "9 áreas", H = 0.17, Y = 0.82, Cor = "#5A4430", Contorno = false } }
-					else { { T = "🐷", H = 0.4, Y = 0.28, Contorno = false }, { T = "🐙", H = 0.4, Y = 0.72, Contorno = false } }, { Ppe = 30 })
+					else { { T = "9", H = 0.44, Y = 0.3, Cor = "#FF4FA8", Contorno = "#FFFFFF" }, { T = "raridades", H = 0.18, Y = 0.62, Cor = "#5A4430", Contorno = false }, { T = "8 mutações", H = 0.17, Y = 0.82, Cor = "#5A4430", Contorno = false } }, { Ppe = 30 })
 			end
 			bloco("Marcador", V3(1.2, 5, 0.3), livro * CF(5.6, -6, -0.8), "#FF4B5C", nil, { Sombra = false })
 			end)

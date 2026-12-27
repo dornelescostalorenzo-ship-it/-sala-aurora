@@ -112,12 +112,12 @@ function Escada.Subir(p, o)
 	local sombraTela = Novo("Frame", { Name = "Vinheta", Size = UDim2.fromScale(1, 0.4), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0, BorderSizePixel = 0, Parent = quadro }, {
 		Novo("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.35, 1) }),
 	})
-	local numero = Kit.Texto({ Nome = "Numero", Texto = "", Max = 100, Ital = true, Esp = 7, Tam = UDim2.fromScale(0.9, 0.17), Pos = UDim2.fromScale(0.5, 0.13), Ancora = Vector2.new(0.5, 0.5), Z = 3, Pai = quadro })
+	local numero = Kit.Texto({ Nome = "Numero", Texto = "", Max = 100, Esp = 7, Tam = UDim2.fromScale(0.9, 0.17), Pos = UDim2.fromScale(0.5, 0.13), Ancora = Vector2.new(0.5, 0.5), Z = 3, Pai = quadro })
 	local pulsa = Novo("UIScale", { Parent = numero })
 	local degrade = Novo("UIGradient", { Rotation = 90, Parent = numero })
 	numero.TextColor3 = Color3.new(1, 1, 1)
-	local peso = Kit.Texto({ Nome = "Peso", Texto = "", Max = 46, Ital = true, Esp = 5, Tam = UDim2.fromScale(0.5, 0.08), Pos = UDim2.fromScale(0.5, 0.245), Ancora = Vector2.new(0.5, 0.5), Z = 3, Pai = quadro })
-	local grito = Kit.Texto({ Nome = "Grito", Texto = "", Max = 88, Ital = true, Esp = 7, Tam = UDim2.fromScale(0.42, 0.18), Pos = UDim2.fromScale(0.77, 0.52), Ancora = Vector2.new(0.5, 0.5), Z = 4, Pai = quadro })
+	local peso = Kit.Texto({ Nome = "Peso", Texto = "", Max = 46, Esp = 5, Tam = UDim2.fromScale(0.5, 0.08), Pos = UDim2.fromScale(0.5, 0.245), Ancora = Vector2.new(0.5, 0.5), Z = 3, Pai = quadro })
+	local grito = Kit.Texto({ Nome = "Grito", Texto = "", Max = 88, Esp = 7, Tam = UDim2.fromScale(0.42, 0.18), Pos = UDim2.fromScale(0.77, 0.52), Ancora = Vector2.new(0.5, 0.5), Z = 4, Pai = quadro })
 	local pulsaGrito = Novo("UIScale", { Parent = grito })
 
 	local atual, raios, halo, soltar = 0, nil, nil, nil

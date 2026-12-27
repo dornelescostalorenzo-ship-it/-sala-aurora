@@ -10,23 +10,24 @@ local Sons = require(script.Parent.Sons)
 local Letras = {}
 local Novo = Kit.Novo
 
--- largura de cada letra na Montserrat pesada itálica, em centésimos do tamanho do texto
+-- largura de cada letra na Fredoka One, em centésimos do tamanho do texto
 local LARGURA = {}
 for larg, letras in {
-	[21] = "'", [25] = "., ", [26] = "!", [27] = "ijlí", [28] = "·", [29] = "IÍ", [32] = "-", [34] = "1", [35] = "f", [36] = "/", [37] = "r", [38] = "t",
-	[46] = "s", [47] = "Jz", [50] = "23?", [51] = "Lc5ç+", [53] = "Fevxy7éê", [54] = "ST69$", [55] = "EoÉÊóôõ", [56] = "Z8", [57] = "abkpqu0áàâãúü", [58] = "dghn4ñ",
-	[59] = "Y", [61] = "CPRÇ", [62] = "X", [63] = "BGKUÚÜ", [64] = "V", [66] = "AHNÁÀÂÃÑ", [68] = "D", [70] = "OQÓÔÕ", [75] = "%", [78] = "M", [81] = "w", [85] = "m", [98] = "W",
+	[17] = "'", [20] = ".,:;·", [21] = "Iijí ", [22] = "Í!", [27] = "l", [32] = "()", [34] = "1", [36] = "-º", [37] = "ftª", [38] = "r", [39] = "$",
+	[40] = "s“”", [42] = "?*", [43] = "cç×/", [44] = "k5+", [45] = "J", [46] = "679", [47] = "exéê", [48] = "Sgpqz8", [49] = "Labd4áàâã",
+	[50] = "hnouy023óôõúüñ", [52] = "PR<>", [53] = "BEFKZvÉÊ", [56] = "CÇ", [57] = "Y", [58] = "DH", [59] = "G", [60] = "NTUÚÜÑ", [61] = "X",
+	[63] = "AÁÀÂÃ", [64] = "OÓÔÕ", [65] = "V", [66] = "w", [69] = "Q%", [70] = "m", [72] = "M", [83] = "W",
 } do
 	for _, c in utf8.codes(letras) do
-		LARGURA[utf8.char(c)] = larg / 100 + 0.012
+		LARGURA[utf8.char(c)] = larg / 100 + 0.03 -- a folga é do contorno grosso
 	end
 end
 
 local function larguraDe(letra: string, tam: number): number
-	return (LARGURA[letra] or 0.62) * tam
+	return (LARGURA[letra] or 0.58) * tam
 end
 
---[[ Cria o título (invisível até Bater/Cair). o: Texto, Cor, Cor2 (degradê), Max, Esp, Pos, Ancora, Larg (máxima), Z, Ital, Pai ]]
+--[[ Cria o título (invisível até Bater/Cair). o: Texto, Cor, Cor2 (degradê), Max, Esp, Pos, Ancora, Larg (máxima), Z, Pai ]]
 function Letras.Nova(o): Frame
 	local letras = {}
 	for _, c in utf8.codes(o.Texto) do
@@ -50,7 +51,7 @@ function Letras.Nova(o): Frame
 		-- a casa guarda o lugar; a letra fica solta dentro dela, livre para pular
 		local casa = Novo("Frame", { Name = "Casa", BackgroundTransparency = 1, LayoutOrder = i, Size = UDim2.new(0, math.round(larguraDe(l, tam)), 1, 0), ZIndex = o.Z or 5, Parent = fila })
 		if l ~= " " then
-			local t = Novo("TextLabel", { Name = "Letra", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, math.round(tam), 1, 0), FontFace = if o.Ital == false then Kit.Fonte else Kit.Italica, Text = l, TextSize = tam, TextColor3 = o.Cor or Color3.new(1, 1, 1), Visible = false, ZIndex = o.Z or 5, Parent = casa }, {
+			local t = Novo("TextLabel", { Name = "Letra", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, math.round(tam), 1, 0), FontFace = Kit.Fonte, Text = l, TextSize = tam, TextColor3 = o.Cor or Color3.new(1, 1, 1), Visible = false, ZIndex = o.Z or 5, Parent = casa }, {
 				Novo("UIScale", {}), Kit.Borda(o.Borda, o.Esp or 5, true),
 			})
 			if o.Cor2 then

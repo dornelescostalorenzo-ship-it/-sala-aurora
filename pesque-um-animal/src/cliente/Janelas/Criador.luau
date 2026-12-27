@@ -26,11 +26,11 @@ return function()
 		local ordem = 0
 		local function secao(titulo: string, itens)
 			ordem += 1
-			Kit.Texto({ Texto = titulo, Max = 23, Alinhar = "Esq", Tam = UDim2.new(1, -20, 0, 30), Ordem = ordem, Pai = lista })
+			Kit.Texto({ Texto = Kit.Maiusculas(titulo), Max = 21, Cor = Cor.Amarelo, Alinhar = "Esq", Tam = UDim2.new(1, -20, 0, 30), Ordem = ordem, Pai = lista })
 			ordem += 1
-			local f = Kit.Novo("Frame", { Name = "Secao", BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, math.ceil(#itens / 5) * 58), LayoutOrder = ordem, Parent = lista }, { Kit.Novo("UIGridLayout", { CellSize = UDim2.new(0.2, -8, 0, 50), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+			local f = Kit.Novo("Frame", { Name = "Secao", BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, math.ceil(#itens / 5) * 62), LayoutOrder = ordem, Parent = lista }, { Kit.Novo("UIGridLayout", { CellSize = UDim2.new(0.2, -10, 0, 50), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }) })
 			for i, it in itens do
-				Kit.Botao({ Texto = it[1], Cor = it[2], Max = 20, Ordem = i, Pai = f, Ao = it[3] })
+				Kit.Botao({ Texto = it[1], Icone3D = it[4], Cor = it[2], Tam = UDim2.fromOffset(160, 42), Max = 20, Ordem = i, Pai = f, Ao = it[3] })
 			end
 		end
 		local r, m, c = {}, {}, {}
@@ -40,14 +40,14 @@ return function()
 			end })
 		end
 		for _, x in Mutacoes.Lista do
-			table.insert(m, { x.Icone .. " " .. x.Nome, x.Cor, function()
+			table.insert(m, { x.Nome, x.Cor, function()
 				agir("Mutacao", x.Id)
-			end })
+			end, x.Icone })
 		end
 		for _, x in Climas.Lista do
-			table.insert(c, { x.Icone .. " " .. x.Nome, x.Cor, function()
+			table.insert(c, { x.Nome, x.Cor, function()
 				agir("Clima", x.Id)
-			end })
+			end, x.Icone })
 		end
 		secao("Raridade da próxima pescaria", r)
 		secao("Mutação da próxima pescaria", m)
@@ -81,7 +81,7 @@ return function()
 		})
 	end
 
-	janela = Kit.Janela({ Nome = "Criador", Titulo = "Painel do Criador", Icone3D = "ferramenta", Cor = Cor.Roxo, Tam = Vector2.new(900, 540), Ao = function()
+	janela = Kit.Janela({ Nome = "Criador", Titulo = "Painel do Criador", Frase = "Só aparece para quem criou o jogo.", Icone3D = "ferramenta", Cor = Cor.Roxo, Tam = Vector2.new(930, 560), Ao = function()
 		if not feito then
 			construir()
 		end

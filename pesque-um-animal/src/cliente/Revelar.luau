@@ -86,7 +86,7 @@ function Revelar.Tocar(r, auto: number?)
 	local vezes = if rar.Ordem >= 5 then 2 else 1
 	local dica
 	if completa then
-		dica = Kit.Texto({ Nome = "Pular", Texto = if vezes == 1 then "PULAR >>" else "TOQUE 2X PARA PULAR >>", Max = 26, Ital = true, Esp = 3.5, Alinhar = "Dir", Tam = UDim2.fromOffset(420, 34), Pos = UDim2.new(1, -20, 1, -16), Ancora = Vector2.new(1, 1), Z = 2, Pai = Kit.Topo })
+		dica = Kit.Texto({ Nome = "Pular", Texto = if vezes == 1 then "PULAR >>" else "TOQUE 2X PARA PULAR >>", Max = 26, Esp = 3.5, Alinhar = "Dir", Tam = UDim2.fromOffset(420, 34), Pos = UDim2.new(1, -20, 1, -16), Ancora = Vector2.new(1, 1), Z = 2, Pai = Kit.Topo })
 	end
 	Escada.Subir(palco, { Area = r.Area, Rapida = not completa, Pular = tocou() })
 
