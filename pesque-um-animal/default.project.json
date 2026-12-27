@@ -1,0 +1,121 @@
+{
+  "name": "Pesque um Animal",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$properties": {
+        "Gravity": 196.2,
+        "StreamingEnabled": false,
+        "SignalBehavior": "Deferred",
+        "FallenPartsDestroyHeight": -200
+      },
+      "Mapa": {
+        "$path": "mapa/Mapa.rbxm"
+      }
+    },
+    "ReplicatedStorage": {
+      "Compartilhado": {
+        "$path": "src/compartilhado"
+      }
+    },
+    "ServerScriptService": {
+      "Servidor": {
+        "$path": "src/servidor"
+      }
+    },
+    "StarterPlayer": {
+      "$properties": {
+        "CameraMaxZoomDistance": 60,
+        "CharacterWalkSpeed": 26,
+        "CharacterUseJumpPower": false,
+        "CharacterJumpHeight": 7.5,
+        "EnableMouseLockOption": true
+      },
+      "StarterPlayerScripts": {
+        "Cliente": {
+          "$path": "src/cliente"
+        }
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Ambient": [
+          0.55,
+          0.55,
+          0.6
+        ],
+        "OutdoorAmbient": [
+          0.62,
+          0.64,
+          0.7
+        ],
+        "Brightness": 2.4,
+        "ClockTime": 14.2,
+        "GeographicLatitude": 32,
+        "GlobalShadows": true,
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.4,
+        "ExposureCompensation": 0.1,
+        "ShadowSoftness": 0.3,
+        "Technology": "ShadowMap"
+      },
+      "Atmosfera": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.26,
+          "Offset": 0.1,
+          "Color": [
+            0.78,
+            0.88,
+            0.96
+          ],
+          "Decay": [
+            0.55,
+            0.72,
+            0.9
+          ],
+          "Glare": 0.15,
+          "Haze": 1.1
+        }
+      },
+      "Brilho": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.35,
+          "Size": 20,
+          "Threshold": 1.6
+        }
+      },
+      "Cores": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Saturation": 0.14,
+          "Contrast": 0.05,
+          "Brightness": 0.01
+        }
+      },
+      "Raios": {
+        "$className": "SunRaysEffect",
+        "$properties": {
+          "Intensity": 0.06,
+          "Spread": 0.6
+        }
+      }
+    },
+    "SoundService": {
+      "$properties": {
+        "RespectFilteringEnabled": true
+      }
+    },
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": true
+      }
+    },
+    "TextChatService": {
+      "$properties": {
+        "ChatVersion": "TextChatService"
+      }
+    }
+  }
+}
