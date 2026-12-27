@@ -153,13 +153,10 @@ return function(p)
 	p:Bicho(8.6, true, nil, 2)
 	p:Por(ALTO)
 	p:Esperar(0.55)
-	-- candidatos: o centro de cada peça do corpo; ficam os mais afastados entre si, que desenham o contorno
-	local candidatos = {}
+	-- candidatos: pontos do corpo; ficam os mais afastados entre si, que desenham o contorno
+	local candidatos = p:Pontos()
 	for _, x in p.Modelo:GetDescendants() do
 		if x:IsA("BasePart") then
-			if x.Transparency < 1 then
-				table.insert(candidatos, x.Position)
-			end
 			x.Transparency = 1
 		end
 	end

@@ -2,6 +2,7 @@
 -- Mostra animais, varas, cargas e ícones em 3D dentro da interface (ViewportFrame).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local C = ReplicatedStorage:WaitForChild("Compartilhado")
 local Config = require(C.Config)
 local ConstrutorAnimal = require(C.ConstrutorAnimal)
@@ -13,6 +14,7 @@ local Kit = require(script.Parent.Kit)
 
 local Vitrine = {}
 local girando = {}
+local celular = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
 local function quadro(o): (ViewportFrame, Camera)
 	local v = Instance.new("ViewportFrame")
@@ -32,10 +34,11 @@ local function quadro(o): (ViewportFrame, Camera)
 	return v, cam
 end
 
--- o: Mutacao, Fator, Silhueta, Girar (bool), Maximo (peças), Tam, Pos, Ancora, Z, Pai, Angulo
+-- o: Mutacao, Silhueta, Girar (peça de destaque: gira e usa o modelo caprichado), Tam, Pos, Ancora, Z, Pai, Angulo
 function Vitrine.Animal(animalId: string, o): ViewportFrame
 	local v, cam = quadro(o)
-	local m = ConstrutorAnimal.Criar(animalId, o.Mutacao, { Escala = 1, Silhueta = o.Silhueta, SemParticulas = true, Maximo = o.Maximo })
+	local detalhe = if not o.Girar then 1 elseif celular then 2 else 3
+	local m = ConstrutorAnimal.Criar(animalId, o.Mutacao, { Escala = 1, Silhueta = o.Silhueta, SemParticulas = true, SemSombra = true, Detalhe = detalhe, Parado = not o.Girar, Prioridade = if o.Girar then 1 else 2 })
 	m.Parent = v
 	local centro, raio = m:GetAttribute("Centro"), m:GetAttribute("Raio")
 	local dist = raio / math.sin(math.rad(15)) * (o.Folga or 0.86)

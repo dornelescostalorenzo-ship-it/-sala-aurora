@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local C = ReplicatedStorage:WaitForChild("Compartilhado")
 local Config = require(C.Config)
+local Fabrica = require(C.Fabrica)
 local Formatar = require(C.Formatar)
 local Rede = require(C.Rede)
 
@@ -26,6 +27,7 @@ local Guia = require(script.Guia)
 
 local eu = Players.LocalPlayer
 
+Fabrica.Iniciar()
 Kit.Iniciar()
 Sons.Iniciar()
 Avisos.Iniciar()

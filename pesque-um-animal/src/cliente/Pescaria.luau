@@ -21,6 +21,7 @@ local Ambiente = require(script.Parent.Ambiente)
 local Avisos = require(script.Parent.Avisos)
 local Camera = require(script.Parent.Camera)
 local Corpo = require(script.Parent.Corpo)
+local Escada = require(script.Parent.Escada)
 local Estado = require(script.Parent.Estado)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
@@ -201,6 +202,7 @@ local function lancar(barra: number)
 	local meu = { Id = r.Id, Distancia = r.Distancia, Area = r.Area, Fim = os.clock() + r.Voo }
 	lance = meu
 	fase("voando")
+	Escada.Aquecer(r.Area)
 	local dados = Estado.Dados
 	Voo.Comecar({ Distancia = r.Distancia, Voo = r.Voo, Barra = barra, Sorte = Formulas.Sorte(dados.Vara, dados.MultSorte or 1, dados.SorteAte or 0, workspace:GetAttribute("Clima")) })
 

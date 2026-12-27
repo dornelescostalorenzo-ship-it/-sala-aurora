@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local C = ReplicatedStorage:WaitForChild("Compartilhado")
 local Animais = require(C.Animais)
+local ConstrutorAnimal = require(C.ConstrutorAnimal)
 local Formatar = require(C.Formatar)
 local Formulas = require(C.Formulas)
 local Raridades = require(C.Raridades)
@@ -52,7 +53,7 @@ function Escada.Degraus(chance: number): { number }
 	return lista
 end
 
-local function sombra(areaId: string, raridade: string): string
+local function candidatos(areaId: string, raridade: string): { string }
 	local opcoes = {}
 	for _, a in Animais.Sorteio[areaId] or Animais.Lista do
 		if a.Raridade == raridade then
@@ -66,7 +67,27 @@ local function sombra(areaId: string, raridade: string): string
 			end
 		end
 	end
+	return opcoes
+end
+-- uma sombra qualquer dessa raridade, de preferência uma que já esteja modelada
+local function sombra(areaId: string, raridade: string): string
+	local opcoes, prontas = candidatos(areaId, raridade), {}
+	for _, id in opcoes do
+		if ConstrutorAnimal.MelhorPronto(id, nil, 1) == 1 then
+			table.insert(prontas, id)
+		end
+	end
+	if #prontas > 0 then
+		opcoes = prontas
+	end
 	return opcoes[math.random(#opcoes)]
+end
+-- Enquanto a isca voa: deixa pronta uma sombra de cada raridade.
+function Escada.Aquecer(areaId: string)
+	for _, r in Raridades.Lista do
+		local opcoes = candidatos(areaId, r.Id)
+		ConstrutorAnimal.Preparar(opcoes[math.random(#opcoes)], nil, 1, 3)
+	end
 end
 
 -- céu de cada degrau: azul de praia → roxo → espaço
@@ -117,7 +138,7 @@ function Escada.Subir(p, o)
 		local cor2 = Raridades.Lista[ordem].Cor2
 		local primeira = atual == 0
 		p.Vigor = 1.6 + ordem * 0.15
-		p:Bicho(r, true, id, if ordem >= 5 or o.Rapida then 1 else 2)
+		p:Bicho(r, true, id, if id == animal.Id then nil else 1)
 		meio = V3(0, 1.6 + r * 0.95, 0)
 		local pes = meio - V3(0, p.Meio.Y, 0)
 		if primeira then
@@ -179,6 +200,15 @@ function Escada.Subir(p, o)
 		local r = if ultimo then final else Escada.Faixa(chance)
 		local cor = Raridades.CorTexto(r.Id)
 		local subiu = r.Ordem > atual
+		if ultimo then
+			-- suspense: o número treme até o animal sorteado ficar pronto
+			local fim = os.clock() + 3
+			while ConstrutorAnimal.MelhorPronto(animal.Id, p.Mutacao, p.Detalhe) ~= p.Detalhe and os.clock() < fim do
+				numero.Rotation = math.random(-3, 3)
+				task.wait()
+			end
+			numero.Rotation = 0
+		end
 		numero.Text = Formatar.Maiusculas(if ultimo and r.Id == "secreto" then "1 em ????" else Formatar.Chance(chance))
 		degrade.Color = ColorSequence.new(cor:Lerp(Color3.new(1, 1, 1), if r.Ordem == 1 then 0.8 else 0.55), cor)
 		peso.Text = if ultimo and r.Id == "secreto" then "??? kg" else Formatar.Peso(math.max(0.1, pesoReal * (i / #degraus) ^ 2.4))

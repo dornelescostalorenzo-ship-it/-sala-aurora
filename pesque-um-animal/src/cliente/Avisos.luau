@@ -112,7 +112,7 @@ local function proximo()
 		Kit.Gradiente(Color3.new(1, 1, 1), Color3.fromRGB(120, 122, 150)).Parent = f
 		Kit.Vidro(f, 8, 1, 0.12)
 		Kit.Filete(f, 8, 1, 0.3)
-		Vitrine.Animal(a.Id, { Mutacao = d.Mutacao, Tam = UDim2.fromOffset(110, 110), Pos = UDim2.new(0, 2, 0.5, 0), Ancora = Vector2.new(0, 0.5), Maximo = 60, Pai = f })
+		Vitrine.Animal(a.Id, { Mutacao = d.Mutacao, Tam = UDim2.fromOffset(110, 110), Pos = UDim2.new(0, 2, 0.5, 0), Ancora = Vector2.new(0, 0.5), Pai = f })
 		Kit.Texto({ Texto = `{d.Nome} pescou: {a.Nome}{if mut then " " .. mut.Icone else ""}`, Max = 29, Esp = 3, Alinhar = "Esq", Tam = UDim2.new(1, -136, 0.46, 0), Pos = UDim2.new(0, 120, 0.08, 0), Pai = f })
 		Kit.Texto({ Texto = `{Formatar.Maiusculas(r.Nome)} · {Formatar.Chance(a.Chance)}`, Cor = cor:Lerp(Color3.new(1, 1, 1), 0.25), Max = 27, Ital = true, Esp = 3, Alinhar = "Esq", Tam = UDim2.new(1, -136, 0.38, 0), Pos = UDim2.new(0, 120, 0.54, 0), Pai = f })
 		Kit.Anima(f, 0.45, { Position = UDim2.new(0.5, 0, 0, 14) }, Enum.EasingStyle.Back)

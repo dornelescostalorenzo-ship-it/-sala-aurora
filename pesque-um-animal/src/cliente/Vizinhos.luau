@@ -31,7 +31,7 @@ local function pesca(d)
 	local rar = Raridades.PorId[a.Raridade]
 	local cor = Raridades.CorTexto(rar.Id)
 	local tam = 2.4 + rar.Ordem * 0.28
-	local m = ConstrutorAnimal.Criar(a.Id, d.Mutacao, { Escala = tam / ConstrutorAnimal.RaioBase(a.Id), SemParticulas = true, Maximo = 50 })
+	local m = ConstrutorAnimal.Criar(a.Id, d.Mutacao, { Escala = tam / ConstrutorAnimal.RaioBase(a.Id), SemParticulas = true, Detalhe = 1 })
 	local de = V3(raiz.Position.X, Config.NivelAgua, Config.LinhaVermelhaZ - 9)
 	Fx.Respingo(de, 1.2 + rar.Ordem * 0.12)
 	if rar.Ordem >= 3 then

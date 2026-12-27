@@ -103,7 +103,7 @@ return function()
 			escolhido = b.U
 			detalhes()
 		end })
-		Vitrine.Animal(b.A, { Mutacao = b.M, Maximo = 26, Tam = UDim2.new(1, -6, 0, 86), Pos = UDim2.fromOffset(3, 0), Pai = c })
+		Vitrine.Animal(b.A, { Mutacao = b.M, Tam = UDim2.new(1, -6, 0, 86), Pos = UDim2.fromOffset(3, 0), Pai = c })
 		Kit.Texto({ Texto = a.Nome, Max = 15, Esp = 2.5, Tam = UDim2.new(1, -8, 0, 19), Pos = UDim2.new(0, 4, 1, -42), Pai = c })
 		Kit.Texto({ Texto = Formatar.Dinheiro(renda(b)) .. "/s", Max = 18, Ital = true, Esp = 2.5, Cor = Cor.Dinheiro, Tam = UDim2.new(1, -8, 0, 21), Pos = UDim2.new(0, 4, 1, -25), Pai = c })
 		if b.M then

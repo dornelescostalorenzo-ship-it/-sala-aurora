@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local C = ReplicatedStorage:WaitForChild("Compartilhado")
 local Animais = require(C.Animais)
+local ConstrutorAnimal = require(C.ConstrutorAnimal)
 local Raridades = require(C.Raridades)
 local Camera = require(script.Parent.Camera)
 local Cartao = require(script.Parent.Cartao)
@@ -47,6 +48,7 @@ function Revelar.Tocar(r, auto: number?)
 	Revelar.Ativa = true
 	local animal = Animais.PorId[r.Animal]
 	local rar = Raridades.PorId[animal.Raridade]
+	ConstrutorAnimal.Preparar(r.Animal, r.Mutacao, Palco.Detalhe, 1) -- começa a esculpir já, durante a escada
 	local modo = Estado.Dados.Ajustes and Estado.Dados.Ajustes.Cinematicas or 2
 	local completa = modo == 2 or (modo == 1 and rar.Ordem >= 5)
 	if auto and rar.Ordem < 5 then

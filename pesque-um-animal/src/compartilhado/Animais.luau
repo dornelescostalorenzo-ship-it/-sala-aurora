@@ -144,7 +144,7 @@ local lista = {
 		V = { T = "quadrupede", c1 = "#FFFFFF", c2 = "#E3F1FB", c3 = "#7CC4F0", focinho = "urso", orelha = "redonda", orelhaInt = "#BFD9EC", cauda = "peixe", caudaCor = "#A8DBF7", comp = 4, alt = 2.8, larg = 2.8, casco = "#2E3A4C", barbatanas = "#A8DBF7", ExtraCabeca = { "gorro" } } },
 	{ Id = "mamute", Nome = "Mamute das Marés", Area = "gelo", Raridade = "mitico", Chance = 7500, Kg = 6200,
 		Texto = "Ficou congelado dez mil anos. Acordou perguntando pelo café.",
-		V = { T = "quadrupede", c2 = "#B5713F", c3 = "#F0D9B0", focinho = "elefante", orelha = "elefante", orelhaT = 0.72, orelhaInt = "#C98A66", tex = "pelo", longo = true, cara = "#A9602F", c1 = "#B5652E", saia = "#6E3A1C", alto = "#D98A48", franja = "#C9753A", trombaA = "#9C5630", trombaB = "#B8703F", presasG = 1.35, comp = 4.4, alt = 3.3, larg = 3.1, perna = 1.5, casco = "#5A3018", cauda = "toco", iris = "#E6A100", Extra = { "manta", "cabana", "fx_neve" }, fx1 = "#FFFFFF" } },
+		V = { T = "quadrupede", c2 = "#B5713F", c3 = "#F0D9B0", focinho = "elefante", orelha = "elefante", orelhaT = 0.72, orelhaInt = "#C98A66", tex = "pelo", longo = true, cara = "#D2551F", c1 = "#D9581E", saia = "#8E2E12", alto = "#F2803A", franja = "#E06A28", neve = "#FFFFFF", trombaA = "#A83A14", trombaB = "#DC5C22", presasG = 1.35, comp = 4.4, alt = 3.3, larg = 3.1, perna = 1.5, casco = "#5A3018", cauda = "toco", iris = "#E6A100", Extra = { "manta", "cabana", "fx_neve" }, fx1 = "#FFFFFF" } },
 	{ Id = "raposaaurora", Nome = "Raposa Aurora", Area = "gelo", Raridade = "divino", Chance = 1e5, Kg = 6,
 		Texto = "Quando balança o rabo, o céu muda de cor em três países.",
 		V = { T = "quadrupede", c1 = "#4DE8C2", c2 = "#F2FFFB", c3 = "#8A6BFF", focinho = "cao", orelha = "ponta", orelhaInt = "#8A6BFF", cauda = "felpuda", comp = 3.4, alt = 2.1, larg = 2, jubaCor = "#8A6BFF", jubaCor2 = "#5CC9FF", iris = "#5A2ECC", casco = "#8A6BFF", ExtraCabeca = { "halo" }, Extra = { "fx_estrelas", "aneis" }, fx1 = "#7DFFD9", fx2 = "#B39BFF" } },
@@ -155,7 +155,7 @@ local lista = {
 	----------------------------------------------------------- VULCÃO SUBMARINO
 	{ Id = "carvao", Nome = "Peixe-Carvão", Area = "vulcao", Raridade = "comum", Chance = 2, Kg = 3,
 		Texto = "Leve para o churrasco. Como convidado.",
-		V = { T = "peixe", c1 = "#3A3238", c2 = "#5C4A4A", c3 = "#FF7A24", comp = 4, alt = 2.7, larg = 1.9, listras = "#FF6A1F", listrasE = 0.16, iris = "#E64A19" } },
+		V = { T = "peixe", c1 = "#3A3238", c2 = "#5C4A4A", c3 = "#FF7A24", comp = 4, alt = 2.7, larg = 1.9, listras = "#FF6A1F", listrasE = 0.16, brasas = "#FF7A24", iris = "#E64A19" } },
 	{ Id = "camarao", Nome = "Camarão Pimenta", Area = "vulcao", Raridade = "comum", Chance = 3, Kg = 0.1,
 		Texto = "Ardência nota 11 de 10.",
 		V = { T = "camarao", c1 = "#F0382C", c2 = "#FF6A4A", c3 = "#4CAF50" } },
@@ -213,7 +213,7 @@ local lista = {
 	------------------------------------------------------------------- ATLÂNTIDA
 	{ Id = "moeda", Nome = "Peixe-Moeda", Area = "atlantida", Raridade = "comum", Chance = 2, Kg = 1,
 		Texto = "Vale quanto pesa. E vive de dieta para não desvalorizar.",
-		V = { T = "peixe", c1 = "#FFC93C", c2 = "#FFEFA8", c3 = "#F0A020", comp = 3.4, alt = 3.2, larg = 0.95, iris = "#7A4A00" } },
+		V = { T = "peixe", c1 = "#FFC93C", c2 = "#FFEFA8", c3 = "#F0A020", comp = 3.4, alt = 3.2, larg = 1.05, metal = true, emblema = true, iris = "#7A4A00" } },
 	{ Id = "marmore", Nome = "Cavalinho de Mármore", Area = "atlantida", Raridade = "comum", Chance = 3, Kg = 70,
 		Texto = "Ficou parado tempo demais e virou estátua. Ainda dá para ouvir os suspiros.",
 		V = { T = "cavalomarinho", c1 = "#E9ECEF", c2 = "#FFFFFF", c3 = "#B8C4CE" } },

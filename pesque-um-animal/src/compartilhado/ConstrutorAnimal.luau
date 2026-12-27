@@ -1,22 +1,27 @@
 --!nonstrict
 --[[
-	Monta o modelo 3D de cada animal com peças. A aparência vem do campo V de cada entrada em Animais.luau:
+	Monta o modelo 3D de cada animal. A aparência vem do campo V de cada entrada em Animais.luau:
 	  T = tipo de corpo · c1/c2/c3 = cores · Extra e ExtraCabeca = acessórios · demais campos = proporções.
-	O animal olha para -Z. As partes ficam soldadas na "Raiz"; mexa só nela.
-	Corpos, acessórios e ferramentas ficam na pasta Animal.
+	A escultura (triângulos) fica na pasta Animal, quem a transforma em MeshPart é a Fabrica.
+
+	Criar() devolve o modelo na hora, já com raiz, medidas e atributos. Se o molde ainda não existe, as peças
+	entram sozinhas quando ele ficar pronto (atributo "Pronto"). O animal olha para -Z; mova só a raiz.
 ]]
 local Animais = require(script.Parent.Animais)
+local Animal = require(script.Parent.Animal)
+local Fabrica = require(script.Parent.Fabrica)
+local Medidas = require(script.Parent.Animal.Medidas)
 local Mutacoes = require(script.Parent.Mutacoes)
+local Pintura = require(script.Parent.Animal.Pintura)
 local Raridades = require(script.Parent.Raridades)
-local Pasta = script.Parent.Animal
-local Ferramentas = require(Pasta.Ferramentas)
-local Corpos = require(Pasta.Corpos)
-require(Pasta.Acessorios)
+local Reserva = require(script.Parent.Reserva)
 
 local ConstrutorAnimal = {}
-local V3 = Vector3.new
+local V3, CF = Vector3.new, CFrame.new
+local celular = game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").KeyboardEnabled
 
-local ESCALA_RARIDADE = { comum = 0.78, incomum = 0.86, raro = 0.95, epico = 1.04, lendario = 1.12, mitico = 1.2, divino = 1.28, secreto = 1.42, primordial = 1.6 }
+-- tamanho em studs (raio) por raridade
+local RAIO_RARIDADE = { comum = 2.7, incomum = 3, raro = 3.3, epico = 3.6, lendario = 4, mitico = 4.4, divino = 4.7, secreto = 5.2, primordial = 5.8 }
 
 local FX_MUTACAO = {
 	dourada = { "brilho", "#FFE27A", "#FFC61A" },
@@ -28,70 +33,279 @@ local FX_MUTACAO = {
 	congelada = { "neve", "#FFFFFF", "#BDEBFF" },
 	sangrenta = { "trevas", "#8A1020", "#30060C" },
 }
+local PARTICULAS = {
+	brilho = { Tex = "sparkles_main", Taxa = 5, Vida = { 0.8, 1.4 }, Vel = { 0.4, 1.2 }, Tam = 0.5, Luz = 1 },
+	fogo = { Tex = "fire_main", Taxa = 12, Vida = { 0.5, 0.9 }, Vel = { 2, 4 }, Tam = 1.5, Luz = 1, Subir = true },
+	bolhas = { Tex = "sparkles_main", Taxa = 4, Vida = { 1.2, 2 }, Vel = { 1, 2 }, Tam = 0.35, Luz = 0.4, Subir = true },
+	neve = { Tex = "sparkles_main", Taxa = 6, Vida = { 1.2, 2 }, Vel = { 0.5, 1 }, Tam = 0.3, Luz = 0.6 },
+	raios = { Tex = "sparkles_main", Taxa = 14, Vida = { 0.15, 0.35 }, Vel = { 3, 6 }, Tam = 0.6, Luz = 1 },
+	trevas = { Tex = "smoke_main", Taxa = 6, Vida = { 1, 1.8 }, Vel = { 0.6, 1.4 }, Tam = 2.2, Luz = 0, Subir = true },
+	estrelas = { Tex = "sparkles_main", Taxa = 8, Vida = { 1, 2 }, Vel = { 0.3, 0.8 }, Tam = 0.7, Luz = 1 },
+}
+local COR_FX = { brilho = "#FFFFFF", fogo = "#FF9A2E", bolhas = "#CFF6FF", neve = "#FFFFFF", raios = "#FFF36B", trevas = "#2A1040", estrelas = "#FFFFFF" }
 
+-- TAMANHOS --------------------------------------------------------------------------------------------------------
+-- Raio do animal na escala 1. Serve para caber certinho em cada lugar.
+function ConstrutorAnimal.RaioBase(animalId: string): number
+	return Medidas[animalId][7]
+end
 function ConstrutorAnimal.Escala(animalId: string, fator: number?): number
 	local animal = Animais.PorId[animalId]
-	local e = ESCALA_RARIDADE[animal.Raridade] * (animal.V.escala or 1)
-	return e * math.clamp((fator or 1) ^ 0.38, 0.8, 1.5)
+	local raio = RAIO_RARIDADE[animal.Raridade] * (animal.V.escala or 1)
+	return raio * math.clamp((fator or 1) ^ 0.38, 0.8, 1.5) / Medidas[animalId][7]
+end
+function ConstrutorAnimal.CorRaridade(animalId: string): Color3
+	return Raridades.PorId[Animais.PorId[animalId].Raridade].Cor
 end
 
--- Remove as peças menores até caber no limite.
-local function simplificar(modelo: Model, maximo: number)
-	local lista = {}
-	for _, p in modelo:GetChildren() do
-		if p:IsA("BasePart") and p.Transparency < 1 then
-			local a, b, c = p.Size.X, p.Size.Y, p.Size.Z
-			-- os olhos valem mais do que o tamanho deles: sem olhos o bicho vira um tijolo
-			local peso = if p.Name == "Olho" then 9 elseif p.Name == "Pupila" then 5 elseif p.Name == "Astro" then 0.3 else 1
-			table.insert(lista, { P = p, Area = peso * a * b * c / math.min(a, b, c) })
+-- MOLDES ---------------------------------------------------------------------------------------------------------------
+-- leva uma malha para o espaço de outro quadro
+local function mover(m, q)
+	local o, x, y, z = q[1], q[2], q[3], q[4]
+	local P, N = m.P, m.N
+	for i = 1, m.nP do
+		local p = P[i]
+		P[i] = o + x * p.x + y * p.y + z * p.z
+	end
+	for i = 1, m.nN do
+		local n = N[i]
+		N[i] = x * n.x + y * n.y + z * n.z
+	end
+end
+
+--[[ Junta malhas para gastar menos peças. Longe (q <= 1) e em fotos, tudo que é opaco vira uma peça só por junta;
+	parado = true ainda solda todas as juntas numa só. ]]
+local function agrupar(e, q: number, parado: boolean)
+	local grupos = {} -- { Junta (índice), Nome, Malha }
+	local indice, mundo = {}, {}
+	for i, j in e.Juntas do
+		indice[j] = i
+		mundo[j] = if j.Pai then Animal.Dentro(mundo[j.Pai], j.Quadro) else j.Quadro
+	end
+	local enxuto = q <= 1 or parado or (celular and q == 2)
+	local porChave, ordem = {}, {}
+	for i, j in e.Juntas do
+		local tecido, liso = 0, 0
+		for nome, m in j.Malhas do
+			if nome == "Fabric" then
+				tecido += m.nT
+			elseif nome ~= "Neon" and not Fabrica.Vidro(nome) then
+				liso += m.nT
+			end
+		end
+		for nome, m in j.Malhas do
+			if m.nT == 0 then
+				continue
+			end
+			local novo = nome
+			if enxuto then
+				if Fabrica.Vidro(nome) then
+					novo = "Glass0.35"
+				elseif nome ~= "Neon" and (nome ~= "Glass0" or q <= 1 or parado) then
+					novo = if tecido > liso and not parado then "Fabric" else "SmoothPlastic"
+				end
+			end
+			local casa = i
+			if parado then
+				casa = 1
+				if j.Pai then
+					mover(m, mundo[j])
+				end
+			end
+			local chave = casa .. novo
+			local g = porChave[chave]
+			if g then
+				g.Malha:Somar(m)
+			else
+				g = { Junta = casa, Nome = novo, Malha = m }
+				porChave[chave] = g
+				table.insert(ordem, g)
+			end
+			Animal.Pausa()
 		end
 	end
-	if #lista <= maximo then
+	-- a ordem de "pairs" não é garantida: as maiores primeiro, sempre igual
+	table.sort(ordem, function(a, b)
+		return if a.Malha.nT == b.Malha.nT then a.Junta .. a.Nome < b.Junta .. b.Nome else a.Malha.nT > b.Malha.nT
+	end)
+	for i, j in e.Juntas do
+		if parado and i > 1 then
+			break
+		end
+		grupos[i] = { Nome = j.Nome, Pai = if j.Pai then indice[j.Pai] else 0, Quadro = j.Quadro }
+	end
+	return ordem, grupos
+end
+
+local function quadro(q): CFrame
+	local function v(a)
+		return V3(a.x, a.y, a.z)
+	end
+	return CFrame.fromMatrix(v(q[1]), v(q[2]), v(q[3]), v(q[4]))
+end
+
+local function pedir(animalId: string, mutacao: string?, q: number, parado: boolean, prioridade: number)
+	local chave = `{animalId}|{mutacao or ""}|{q}{if parado then "P" else ""}`
+	return Fabrica.Pedir(chave, prioridade, function(p)
+		local ficha = Animais.PorId[animalId].V
+		local e = Animal.Modelar(animalId, ficha, q)
+		local malhas, juntas = agrupar(e, q, parado)
+		local molde = { Pecas = {}, Juntas = {}, Luzes = {}, Fx = {}, Pontos = {} }
+		if q >= 2 and not parado then
+			for _, g in malhas do
+				local base = quadro(Animal.Mundo(e.Juntas[g.Junta]))
+				for i = 1, g.Malha.nP, math.max(1, g.Malha.nP // 40) do
+					local v = g.Malha.P[i]
+					table.insert(molde.Pontos, base * V3(v.x, v.y, v.z))
+				end
+			end
+		end
+		for i, j in juntas do
+			molde.Juntas[i] = { Nome = j.Nome, Pai = j.Pai, Rel = quadro(j.Quadro), Pecas = {} }
+		end
+		for _, f in e.Fx do
+			if f[1] == "luz" then
+				table.insert(molde.Luzes, { Pos = quadro(Animal.Mundo(f[2])) * V3(f[3].x, f[3].y, f[3].z), Cor = Color3.new(f[4].x, f[4].y, f[4].z), Alcance = f[5] })
+			else
+				table.insert(molde.Fx, f[1])
+			end
+		end
+		local tinta = mutacao and Pintura[mutacao]
+		for _, g in malhas do
+			local fixo = g.Nome == "Glass0" or Fabrica.Vidro(g.Nome)
+			local o = { Uv = q >= 2 and not parado }
+			local nome = g.Nome
+			if tinta and not fixo then
+				o.Cor, o.PorLugar = tinta.Cor, tinta.PorLugar
+				if nome ~= "Neon" then
+					o.Reflexo = tinta.Reflexo
+					nome = tinta.Material or nome
+				end
+			end
+			local casa = molde.Juntas[g.Junta]
+			Fabrica.Produzir(p, g.Malha, nome, o, function(peca)
+				table.insert(casa.Pecas, peca)
+				table.insert(molde.Pecas, peca)
+			end)
+		end
+		return molde
+	end)
+end
+
+--[[ Deixa um molde pronto antes de precisar. q = detalhe; prioridade 1 = urgente.
+	parado = para fotos e bichos distantes (não anima, gasta menos) ]]
+function ConstrutorAnimal.Preparar(animalId: string, mutacao: string?, q: number, prioridade: number?, parado: boolean?)
+	return pedir(animalId, mutacao, q, parado == true, prioridade or 2)
+end
+-- Espera o molde (no máximo "tempo" segundos). Devolve true se ele está pronto.
+function ConstrutorAnimal.Esperar(animalId: string, mutacao: string?, q: number, tempo: number): boolean
+	local p = pedir(animalId, mutacao, q, false, 1)
+	return Fabrica.Esperar(p, tempo) ~= nil or p.Estado == "falhou"
+end
+-- Melhor detalhe já pronto, até q (nil = nenhum ainda)
+function ConstrutorAnimal.MelhorPronto(animalId: string, mutacao: string?, q: number): number?
+	if Fabrica.Modo == "nenhum" then
+		return q
+	end
+	for i = q, 0, -1 do
+		if Fabrica.Pronto(`{animalId}|{mutacao or ""}|{i}`) then
+			return i
+		end
+	end
+	return nil
+end
+-- Pontos espalhados pela superfície, vistos da raiz na escala 1 (as estrelas da constelação do Big Bang)
+function ConstrutorAnimal.Pontos(animalId: string, mutacao: string?): { Vector3 }?
+	for i = 3, 0, -1 do
+		local molde = Fabrica.Pronto(`{animalId}|{mutacao or ""}|{i}`)
+		if molde then
+			return molde.Pontos
+		end
+	end
+	return nil
+end
+
+-- MONTAGEM ---------------------------------------------------------------------------------------------------------------
+local EIXO = Instance.new("Part")
+EIXO.Name = "Eixo"
+EIXO.Size = V3(0.2, 0.2, 0.2)
+EIXO.Transparency = 1
+EIXO.CanCollide, EIXO.CanTouch, EIXO.CanQuery = false, false, false
+EIXO.Massless = true
+EIXO.CastShadow = false
+
+local function soldar(base: BasePart, p: BasePart, rel: CFrame, junta: string?)
+	local s = Instance.new("Weld")
+	s.Name = "Solda"
+	s.Part0, s.Part1, s.C0 = base, p, rel
+	if junta then
+		s:SetAttribute("Junta", junta)
+	end
+	s.Parent = p
+end
+
+local SOMBRA = Color3.fromRGB(9, 9, 14)
+local function vestir(modelo: Model, molde, escala: number, silhueta: boolean, sombra: boolean)
+	local raiz = modelo.PrimaryPart :: BasePart
+	local eixos = {}
+	for i, j in molde.Juntas do
+		local eixo = raiz
+		if j.Pai > 0 then
+			eixo = EIXO:Clone()
+			local base = eixos[j.Pai]
+			local rel = CF(j.Rel.Position * escala) * j.Rel.Rotation
+			eixo.CFrame = base.CFrame * rel
+			soldar(base, eixo, rel, j.Nome)
+			eixo.Parent = modelo
+		end
+		eixos[i] = eixo
+		for _, d in j.Pecas do
+			local p = d.Parte:Clone()
+			local rel = CF(d.Pos * escala)
+			p.Size = d.Tam * escala
+			p.CFrame = eixo.CFrame * rel
+			if silhueta then
+				p.Color = SOMBRA
+				p.Material = Enum.Material.SmoothPlastic
+				p.Reflectance = 0
+				p.CastShadow = false
+			elseif not sombra then
+				p.CastShadow = false
+			end
+			soldar(eixo, p, rel)
+			p.Parent = modelo
+		end
+	end
+end
+
+local function particula(raiz: BasePart, tipo: string, cor, cor2, e: number)
+	local d = PARTICULAS[tipo]
+	if not d then
 		return
 	end
-	table.sort(lista, function(x, y)
-		return x.Area > y.Area
-	end)
-	for i = maximo + 1, #lista do
-		lista[i].P:Destroy()
+	local function hex(c)
+		return if type(c) == "string" then Color3.fromHex(c) else c
 	end
+	cor = hex(cor or COR_FX[tipo])
+	local p = Instance.new("ParticleEmitter")
+	p.Name = "Fx_" .. tipo
+	p.Texture = "rbxasset://textures/particles/" .. d.Tex .. ".dds"
+	p.Rate = d.Taxa
+	p.Lifetime = NumberRange.new(d.Vida[1], d.Vida[2])
+	p.Speed = NumberRange.new(d.Vel[1] * e, d.Vel[2] * e)
+	p.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, d.Tam * e), NumberSequenceKeypoint.new(1, 0) })
+	p.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	p.Color = ColorSequence.new(cor, if cor2 then hex(cor2) else cor)
+	p.LightEmission = d.Luz
+	p.Rotation = NumberRange.new(0, 360)
+	p.RotSpeed = NumberRange.new(-60, 60)
+	p.SpreadAngle = if d.Subir then Vector2.new(25, 25) else Vector2.new(180, 180)
+	p.EmissionDirection = Enum.NormalId.Top
+	p.Parent = raiz
 end
 
--- mede a caixa em volta do modelo (elipses contam como elipses, não como blocos)
-local function medir(modelo: Model, comAstros: boolean): (Vector3, Vector3)
-	local x0, y0, z0, x1, y1, z1 = math.huge, math.huge, math.huge, -math.huge, -math.huge, -math.huge
-	for _, p in modelo:GetChildren() do
-		if p:IsA("BasePart") and p.Transparency < 1 and (comAstros or p.Name ~= "Astro") then
-			local px, py, pz, a, b, c, d, e, f, g, h, i = p.CFrame:GetComponents()
-			local s = p.Size
-			local sx, sy, sz = s.X / 2, s.Y / 2, s.Z / 2
-			local mx, my, mz
-			if p.Name == "elip" or p:FindFirstChildOfClass("SpecialMesh") then
-				mx = math.sqrt((a * sx) ^ 2 + (b * sy) ^ 2 + (c * sz) ^ 2)
-				my = math.sqrt((d * sx) ^ 2 + (e * sy) ^ 2 + (f * sz) ^ 2)
-				mz = math.sqrt((g * sx) ^ 2 + (h * sy) ^ 2 + (i * sz) ^ 2)
-			else
-				mx = math.abs(a) * sx + math.abs(b) * sy + math.abs(c) * sz
-				my = math.abs(d) * sx + math.abs(e) * sy + math.abs(f) * sz
-				mz = math.abs(g) * sx + math.abs(h) * sy + math.abs(i) * sz
-			end
-			x0, y0, z0 = math.min(x0, px - mx), math.min(y0, py - my), math.min(z0, pz - mz)
-			x1, y1, z1 = math.max(x1, px + mx), math.max(y1, py + my), math.max(z1, pz + mz)
-		end
-	end
-	return V3(x0, y0, z0), V3(x1, y1, z1)
-end
-
--- quantas peças cada nível de detalhe costuma usar
-local function nivel(maximo: number?): number
-	if not maximo or maximo >= 400 then
-		return 3
-	end
-	return if maximo >= 130 then 2 elseif maximo >= 36 then 1 else 0
-end
-
---[[ opcoes: Escala (fixa), Fator (tamanho sorteado), Silhueta (tudo escuro), SemParticulas,
-	Maximo (limite de peças; escolhe o nível de detalhe) ou Detalhe (0 a 3, direto) ]]
+--[[ opcoes: Escala (fixa), Fator (tamanho sorteado), Silhueta (tudo escuro), SemParticulas, SemSombra,
+	Detalhe (0 a 3), Parado (não anima; para fotos e distância), Prioridade (1 a 3) ]]
 function ConstrutorAnimal.Criar(animalId: string, mutacao: string?, opcoes): Model
 	opcoes = opcoes or {}
 	local animal = Animais.PorId[animalId]
@@ -112,65 +326,60 @@ function ConstrutorAnimal.Criar(animalId: string, mutacao: string?, opcoes): Mod
 	raiz.Parent = modelo
 	modelo.PrimaryPart = raiz
 
-	local semente = 7
-	for i = 1, #animalId do
-		semente = (semente * 31 + string.byte(animalId, i)) % 1000003
-	end
-	local d = animal.V
-	local ctx = setmetatable({
-		Modelo = modelo,
-		Raiz = raiz,
-		Junta = { Parte = raiz },
-		Escala = opcoes.Escala or ConstrutorAnimal.Escala(animalId, opcoes.Fator),
-		Mutacao = mutacao,
-		Silhueta = opcoes.Silhueta == true,
-		SemParticulas = opcoes.SemParticulas == true,
-		Q = opcoes.Detalhe or nivel(opcoes.Maximo),
-		Rnd = Random.new(semente),
-		Tex = "mosaico",
-		D = d,
-		K = 0.8,
-		Porte = 4,
-		Dorso = V3(0, 1, 0),
-		Centro = V3(0, 0, 0),
-	}, Ferramentas.Ctx)
+	local escala = opcoes.Escala or ConstrutorAnimal.Escala(animalId, opcoes.Fator)
+	local m = Medidas[animalId]
+	modelo:SetAttribute("Chao", -m[2] * escala)
+	modelo:SetAttribute("Topo", m[5] * escala)
+	modelo:SetAttribute("Raio", m[7] * escala)
+	modelo:SetAttribute("Centro", V3(m[1] + m[4], m[2] + m[5], m[3] + m[6]) * (escala / 2))
 
-	local topo = Corpos[d.T](ctx, d)
-	ctx:vestir(d.Extra, topo)
-	if mutacao then
-		local fx = FX_MUTACAO[mutacao]
-		ctx:particula(fx[1], fx[2], fx[3])
+	local silhueta = opcoes.Silhueta == true
+	local q = opcoes.Detalhe or 2
+	if not silhueta and not opcoes.SemParticulas then
+		local V = animal.V
+		for _, lista in { V.Extra or {}, V.ExtraCabeca or {} } do
+			for _, nome in lista do
+				if string.sub(nome, 1, 3) == "fx_" then
+					particula(raiz, string.sub(nome, 4), V.fx1, V.fx2, escala)
+				end
+			end
+		end
+		if mutacao then
+			local fx = FX_MUTACAO[mutacao]
+			particula(raiz, fx[1], fx[2], fx[3], escala)
+		end
 	end
 
-	local minimo, maximo = medir(modelo, false)
-	local raio = (maximo - minimo).Magnitude / 2
-	if d.Extra and (table.find(d.Extra, "aneis") or table.find(d.Extra, "orbitas")) then
-		local a, b = medir(modelo, true)
-		raio = math.max(raio, (b - a).Magnitude / 2 * 0.74)
+	-- a silhueta é o mesmo molde, só que pintado de noite
+	local pedido = pedir(animalId, mutacao, q, opcoes.Parado == true, opcoes.Prioridade or (if q >= 3 then 1 elseif opcoes.Parado then 3 else 2))
+	local morto = false
+	if pedido.Estado ~= "pronto" and pedido.Estado ~= "falhou" then
+		modelo.Destroying:Connect(function()
+			morto = true
+		end)
 	end
-	modelo:SetAttribute("Chao", -minimo.Y)
-	modelo:SetAttribute("Topo", maximo.Y)
-	modelo:SetAttribute("Raio", raio)
-	modelo:SetAttribute("Centro", (maximo + minimo) / 2)
-	if opcoes.Maximo then
-		simplificar(modelo, opcoes.Maximo)
-	end
+	Fabrica.Quando(pedido, function(molde)
+		if morto then
+			return
+		end
+		if molde then
+			vestir(modelo, molde, escala, silhueta, not opcoes.SemSombra)
+			if not silhueta and not opcoes.SemParticulas then
+				for _, l in molde.Luzes do
+					local ponto = Instance.new("Attachment")
+					ponto.Position = l.Pos * escala
+					local luz = Instance.new("PointLight")
+					luz.Color, luz.Range, luz.Brightness, luz.Shadows = l.Cor, l.Alcance * math.min(escala, 1.6), 1.2, false
+					luz.Parent = ponto
+					ponto.Parent = raiz
+				end
+			end
+		else
+			Reserva.Montar(modelo, raiz, animalId, mutacao, { Raio = m[7] * escala, Chao = -m[2] * escala, Q = q, Silhueta = silhueta })
+		end
+		modelo:SetAttribute("Pronto", true)
+	end)
 	return modelo
-end
-
--- Raio do animal na escala 1 (monta uma vez e guarda). Serve para caber certinho em cada lugar.
-local raios: { [string]: number } = {}
-function ConstrutorAnimal.RaioBase(animalId: string): number
-	if not raios[animalId] then
-		local m = ConstrutorAnimal.Criar(animalId, nil, { Escala = 1, SemParticulas = true, Detalhe = 2 })
-		raios[animalId] = m:GetAttribute("Raio")
-		m:Destroy()
-	end
-	return raios[animalId]
-end
-
-function ConstrutorAnimal.CorRaridade(animalId: string): Color3
-	return Raridades.PorId[Animais.PorId[animalId].Raridade].Cor
 end
 
 return ConstrutorAnimal

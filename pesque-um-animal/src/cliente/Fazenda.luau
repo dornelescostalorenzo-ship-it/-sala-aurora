@@ -2,7 +2,7 @@
 --[[
 	Dá vida às bases: animais nos cercados, local de treino de cada nível, cor da cerca, vagas,
 	placas de preço, monte de dinheiro e campo de força. O servidor só publica atributos; aqui vira cenário.
-	Animais longe são simplificados (menos peças) para rodar bem no celular.
+	Animais longe usam moldes mais simples (menos triângulos) para rodar bem no celular.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,10 +30,10 @@ local bases: { any } = {}
 local fila: { any } = {}
 
 local celular = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
--- níveis de detalhe dos animais: até que distância, quantas peças no máximo e se mexe
+-- níveis de detalhe dos animais: até que distância, qual molde (ver ConstrutorAnimal) e se mexe
 local DETALHE = if celular
-	then { { Ate = 170, Pecas = 16 }, { Ate = 66, Pecas = 42, Anima = true }, { Ate = 26, Pecas = 100, Anima = true } }
-	else { { Ate = 280, Pecas = 24 }, { Ate = 100, Pecas = 76, Anima = true }, { Ate = 42, Pecas = 210, Anima = true } }
+	then { { Ate = 170, Q = 0 }, { Ate = 60, Q = 1, Anima = true }, { Ate = 24, Q = 2, Anima = true } }
+	else { { Ate = 280, Q = 0 }, { Ate = 110, Q = 1, Anima = true }, { Ate = 48, Q = 2, Anima = true } }
 local RAIO_MAXIMO = 5.4 -- para os gigantes não atropelarem o vizinho
 
 local pasta = Instance.new("Folder")
@@ -53,6 +53,10 @@ end
 
 -- ANIMAIS -----------------------------------------------------------------------------------
 local function desmontar(b)
+	if b.Novo then
+		b.Novo:Destroy()
+		b.Novo = nil
+	end
 	if b.Modelo then
 		b.Modelo:Destroy()
 		b.Modelo, b.Anim, b.Raiz = nil, nil, nil
@@ -61,33 +65,52 @@ local function desmontar(b)
 end
 
 local function montar(b, nivel: number)
-	desmontar(b)
-	b.Nivel = nivel
 	if nivel == 0 or b.Morto then
+		desmontar(b)
 		return
 	end
+	b.Nivel = nivel
 	local a = Animais.PorId[b.Id]
 	if not a then
 		return
 	end
 	local d = DETALHE[nivel]
 	local escala = math.min(ConstrutorAnimal.Escala(b.Id, b.Fator), RAIO_MAXIMO * math.clamp(b.Fator, 1, 1.25) / ConstrutorAnimal.RaioBase(b.Id))
-	local m = ConstrutorAnimal.Criar(b.Id, b.Mut, { Escala = escala, Maximo = d.Pecas, SemParticulas = nivel < 3 })
-	b.Modelo, b.Raiz = m, m.PrimaryPart
+	local m = ConstrutorAnimal.Criar(b.Id, b.Mut, { Escala = escala, Detalhe = d.Q, Parado = not d.Anima, SemParticulas = nivel < 3, Prioridade = if nivel == 3 then 2 else 3 })
 	b.Pes = b.Lugar * CF(0, m:GetAttribute("Chao"), 0)
-	b.Raiz.CFrame = b.Pes
+	m.PrimaryPart.CFrame = b.Pes
 	if d.Anima then
-		b.Anim = Animador.Novo(m)
 		local rar = Raridades.PorId[a.Raridade]
 		local mut = b.Mut and Mutacoes.PorId[b.Mut]
-		local t = placa(b.Raiz, m:GetAttribute("Topo") + 1.9, 7.6, 2.8, 46, {
+		local t = placa(m.PrimaryPart, m:GetAttribute("Topo") + 1.9, 7.6, 2.8, 46, {
 			{ Nome = "Nome", H = 0.4, Y = 0, Texto = (if mut then mut.Icone .. " " else "") .. a.Nome },
 			{ Nome = "Raridade", H = 0.28, Y = 0.39, Texto = rar.Nome, Cor = Raridades.CorTexto(rar.Id) },
 			{ Nome = "Renda", H = 0.32, Y = 0.67, Cor = Kit.Cor.Dinheiro },
 		})
 		t.Renda.Text = Formatar.Dinheiro(Formulas.Renda(b.Id, b.Mut, b.Fator)) .. "/s"
 	end
-	m.Parent = pasta
+	-- o modelo antigo só sai quando o novo está pronto: a troca de detalhe não pisca
+	if b.Novo then
+		b.Novo:Destroy()
+	end
+	b.Novo = m
+	local function trocar()
+		if b.Novo ~= m then
+			return
+		end
+		b.Novo = nil
+		if b.Modelo then
+			b.Modelo:Destroy()
+		end
+		b.Modelo, b.Raiz = m, m.PrimaryPart
+		b.Anim = if d.Anima then Animador.Novo(m) else nil
+		m.Parent = pasta
+	end
+	if m:GetAttribute("Pronto") then
+		trocar()
+	else
+		m:GetAttributeChangedSignal("Pronto"):Once(trocar)
+	end
 end
 
 local function novoAnimal(base, item: Instance)
@@ -343,7 +366,7 @@ local function vendedores()
 		local lugar = loja:FindFirstChild("Vendedor")
 		local id = lugar and lugar:GetAttribute("Animal")
 		if lugar and Animais.PorId[id] then
-			local m = ConstrutorAnimal.Criar(id, nil, { Escala = 4.6 / ConstrutorAnimal.RaioBase(id), Maximo = if celular then 110 else 300, SemParticulas = true })
+			local m = ConstrutorAnimal.Criar(id, nil, { Escala = 4.6 / ConstrutorAnimal.RaioBase(id), Detalhe = 2, SemParticulas = true })
 			m.PrimaryPart.CFrame = CF(lugar.Position + V3(0, m:GetAttribute("Chao"), 0))
 			m.Parent = pasta
 			table.insert(atendentes, { Anim = Animador.Novo(m), Raiz = m.PrimaryPart, Pes = m.PrimaryPart.CFrame, F = math.random() * 9 })

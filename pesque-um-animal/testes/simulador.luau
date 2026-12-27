@@ -691,6 +691,7 @@ function I:Clone()
 			n._.t[k] = v
 		end
 		n._.fonte = o._.fonte
+		n._.geo = o._.geo
 		for _, f in o._.f do
 			local nf = copiar(f)
 			if nf then
@@ -2041,6 +2042,163 @@ metodos.ServiceProvider = {
 }
 
 local creaveis -- classes que Instance.new aceita
+---------------------------------------------------------------------- MALHAS (EditableMesh)
+local MalhaEditavel = { __type = "EditableMesh" }
+MalhaEditavel.__index = MalhaEditavel
+local function tresIds(ids, lista, onde)
+	if type(ids) ~= "table" or #ids ~= 3 then
+		error(onde .. ": esperava 3 ids", 3)
+	end
+	for _, id in ids do
+		if lista[id] == nil then
+			error(`{onde}: id inválido {tostring(id)}`, 3)
+		end
+	end
+end
+local function ponto3(v, onde)
+	local t = type(v)
+	if t == "vector" then
+		if v ~= v then
+			error(onde .. ": NaN", 3)
+		end
+		return v
+	end
+	if typeofSim(v) ~= "Vector3" or not finitoV3(v) then
+		error(onde .. ": Vector3 esperado", 3)
+	end
+	return vector.create(v.X, v.Y, v.Z)
+end
+function MalhaEditavel:_vivo()
+	if self._morta then
+		error("The EditableMesh has been destroyed", 3)
+	end
+end
+function MalhaEditavel:AddVertex(p)
+	self:_vivo()
+	table.insert(self.P, ponto3(p, "AddVertex"))
+	if #self.P > 60000 then
+		error("EditableMesh: limite de 60000 vértices", 2)
+	end
+	return #self.P
+end
+function MalhaEditavel:AddNormal(n)
+	self:_vivo()
+	table.insert(self.N, ponto3(n, "AddNormal"))
+	return #self.N
+end
+function MalhaEditavel:AddColor(c, alfa)
+	self:_vivo()
+	if typeofSim(c) ~= "Color3" or type(alfa) ~= "number" then
+		error("AddColor: Color3 e alpha esperados", 2)
+	end
+	table.insert(self.C, vector.create(c.R, c.G, c.B))
+	return #self.C
+end
+function MalhaEditavel:AddUV(uv)
+	self:_vivo()
+	if typeofSim(uv) ~= "Vector2" then
+		error("AddUV: Vector2 esperado", 2)
+	end
+	table.insert(self.U, uv)
+	return #self.U
+end
+function MalhaEditavel:AddTriangle(a, b, c)
+	self:_vivo()
+	tresIds({ a, b, c }, self.P, "AddTriangle")
+	if a == b or b == c or a == c then
+		error("AddTriangle: vértices repetidos", 2)
+	end
+	table.insert(self.F, { a, b, c })
+	if #self.F > 20000 then
+		error("EditableMesh: limite de 20000 triângulos", 2)
+	end
+	return #self.F
+end
+for _, d in { { "SetFaceNormals", "N", "fn" }, { "SetFaceColors", "C", "fc" }, { "SetFaceUVs", "U", "fu" } } do
+	MalhaEditavel[d[1]] = function(self, f, ids)
+		self:_vivo()
+		if not self.F[f] then
+			error(d[1] .. ": face inválida", 2)
+		end
+		tresIds(ids, self[d[2]], d[1])
+		self.F[f][d[3]] = { ids[1], ids[2], ids[3] }
+	end
+end
+function MalhaEditavel:Destroy()
+	if not self._morta then
+		self._morta = true
+		self._m._malhasVivas -= 1
+	end
+end
+-- geometria pronta: { P, N, C (por canto), Tam }
+Simulador.Geometrias = {}
+local function congelar(em)
+	if em._geo and em._geo.F == #em.F then
+		return em._geo
+	end
+	local lo, hi = vector.create(1e9, 1e9, 1e9), vector.create(-1e9, -1e9, -1e9)
+	for _, p in em.P do
+		lo, hi = vector.min(lo, p), vector.max(hi, p)
+	end
+	local geo = { Em = em, F = #em.F, Tam = V3.new(math.max(hi.x - lo.x, 0.001), math.max(hi.y - lo.y, 0.001), math.max(hi.z - lo.z, 0.001)), Meio = (lo + hi) / 2 }
+	table.insert(Simulador.Geometrias, geo)
+	geo.Id = #Simulador.Geometrias
+	em._geo = geo
+	return geo
+end
+local ConteudoSim = { __type = "Content" }
+ConteudoSim.__index = ConteudoSim
+Simulador.Conteudo = {
+	fromObject = function(o)
+		if typeofSim(o) ~= "EditableMesh" then
+			error("Content.fromObject: esperava EditableMesh, recebi " .. typeofSim(o), 2)
+		end
+		return setmetatable({ Object = o, Geo = congelar(o) }, ConteudoSim)
+	end,
+	fromUri = roblox.Content and roblox.Content.fromUri,
+	none = roblox.Content and roblox.Content.none,
+}
+local function dormirUmPouco(m, t)
+	m:dormir(m.Sim.Tempo + t, coroutine.running(), "wait")
+	coroutine.yield()
+end
+metodos.AssetService = {
+	CreateEditableMesh = function(self)
+		local m = self._.m
+		if m.Sim.SemMalhas then
+			error("EditableMesh APIs are not enabled for this experience", 2)
+		end
+		-- o cliente tem um orçamento pequeno de malhas abertas ao mesmo tempo
+		if (m._malhasVivas or 0) >= 8 then
+			return nil
+		end
+		m._malhasVivas = (m._malhasVivas or 0) + 1
+		m._picoMalhas = math.max(m._picoMalhas or 0, m._malhasVivas)
+		return setmetatable({ _m = m, P = {}, N = {}, C = {}, U = {}, F = {} }, MalhaEditavel)
+	end,
+	CreateDataModelContentAsync = function(self, c)
+		local m = self._.m
+		if m.Sim.SemConteudo then
+			error("CreateDataModelContentAsync is not enabled", 2)
+		end
+		assert(typeofSim(c) == "Content", "CreateDataModelContentAsync: Content esperado")
+		dormirUmPouco(m, m.Sim.TempoAssar)
+		return setmetatable({ Geo = c.Geo, Fixo = true }, ConteudoSim)
+	end,
+	CreateMeshPartAsync = function(self, c)
+		local m = self._.m
+		assert(typeofSim(c) == "Content" and c.Geo, "CreateMeshPartAsync: Content esperado")
+		dormirUmPouco(m, m.Sim.TempoAssar)
+		if not c.Fixo and c.Object._morta then
+			error("CreateMeshPartAsync: EditableMesh destruído", 2)
+		end
+		local p = novaInst(m, "MeshPart")
+		p._.p.Size = c.Geo.Tam
+		p._.geo = c.Geo
+		return p
+	end,
+}
+
 local function podeCriar(c)
 	return not c.Marcas.NotCreatable and not c.Marcas.Service
 end
@@ -2161,7 +2319,7 @@ function Mundo:_criarAmbiente()
 		BrickColor = roblox.BrickColor, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence, Ray = roblox.Ray,
 		NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, ColorSequence = roblox.ColorSequence, Region3 = roblox.Region3,
 		ColorSequenceKeypoint = roblox.ColorSequenceKeypoint, PhysicalProperties = roblox.PhysicalProperties, Faces = roblox.Faces,
-		Axes = roblox.Axes, Content = roblox.Content,
+		Axes = roblox.Axes, Content = Simulador.Conteudo,
 		Random = {
 			new = function(s)
 				return setmetatable({ _s = math.floor((s or math.random(1, 2147483646)) % 4294967296) }, Aleatorio)
@@ -2196,7 +2354,11 @@ function Mundo:_criarAmbiente()
 		math = math, string = string, table = table, coroutine = coroutine, bit32 = bit32, utf8 = utf8, buffer = buffer,
 		debug = debug, vector = vector,
 		os = {
+			-- com sim.Lentidao, o relógio também anda durante o quadro (tempo real de CPU × Lentidao)
 			clock = function()
+				if sim.Lentidao > 0 then
+					return sim.Tempo + 1000 + math.min((os.clock() - sim._inicioQuadro) * sim.Lentidao, 5)
+				end
 				return sim.Tempo + 1000
 			end,
 			time = function(t)
@@ -2271,7 +2433,7 @@ function Mundo:carregar(script)
 			return v
 		end,
 	})
-	return luau.load(fonte, { debugName = caminho(script), environment = env, injectGlobals = false })
+	return luau.load(luau.compile(fonte, { optimizationLevel = 2, debugLevel = 1 }), { debugName = caminho(script), environment = env, injectGlobals = false, codegenEnabled = true })
 end
 function Mundo:require(alvo)
 	assert(ehInst(alvo) and alvo._.c.Nome == "ModuleScript", "Attempted to call require with invalid argument(s): " .. typeofSim(alvo))
@@ -2360,6 +2522,7 @@ function Simulador.novo(opcoes)
 		Escritas = 0, Studio = opcoes.Studio == true, CriadorId = opcoes.CriadorId or 1, JobId = opcoes.JobId or "job-1", ParaServidor = {},
 		Clientes = {}, Expulsos = {}, PassesComprados = {}, Verboso = opcoes.Verboso, MostrarErros = opcoes.MostrarErros,
 		_mapas = {}, SemApi = opcoes.SemApi, FalharDataStore = opcoes.FalharDataStore,
+		SemMalhas = opcoes.SemMalhas, SemConteudo = opcoes.SemConteudo, TempoAssar = opcoes.TempoAssar or 0.02, Lentidao = opcoes.Lentidao or 0, _inicioQuadro = os.clock(),
 		Adiado = opcoes.Adiado ~= false,
 	}, Simulador)
 	self.MundoServidor = self:_novoMundo("servidor", true)
@@ -2836,6 +2999,7 @@ local function andar(m, dt, dono)
 end
 
 function Simulador:passo(dt)
+	self._inicioQuadro = os.clock()
 	dt = dt or 1 / 30
 	self.Tempo += dt
 	local srv = self.MundoServidor
@@ -2951,7 +3115,7 @@ function Simulador.exportarPecas(raiz, filtro)
 				local item = {
 					c = d._.c.Nome, s = { num(s.X), num(s.Y), num(s.Z) }, m = lerProp(d, "Material").Name, k = corHex(lerProp(d, "Color")),
 					t = num(tr), cf = { num(x), num(y), num(z), a, b, c, d1, e, f, g, h, i2 },
-					f = d._.c.Props.Shape and lerProp(d, "Shape").Name or nil, r = lerProp(d, "Reflectance") > 0 and num(lerProp(d, "Reflectance")) or nil,
+					f = d._.c.Props.Shape and lerProp(d, "Shape").Name or nil, mg = d._.geo and d._.geo.Id or nil, r = lerProp(d, "Reflectance") > 0 and num(lerProp(d, "Reflectance")) or nil,
 				}
 				for _, me in d._.f do
 					if me._.c.Nome == "SpecialMesh" then
@@ -2977,6 +3141,43 @@ function Simulador.exportarPecas(raiz, filtro)
 		end
 	end
 	return saida
+end
+
+-- Grava geometrias de MeshPart: 28 bytes por canto (posição e normal em f32, cor em 4 bytes), com o centro na origem.
+-- usadas = { [id] = true }; devolve os bytes e o índice { id → deslocamento, cantos, tamanho original }
+function Simulador.exportarGeometrias(usadas): (buffer, { [string]: any })
+	local total, indice = 0, {}
+	for i, g in Simulador.Geometrias do
+		if usadas[i] then
+			indice[tostring(i)] = { o = total, n = g.F * 3, t = { g.Tam.X, g.Tam.Y, g.Tam.Z } }
+			total += g.F * 84
+		end
+	end
+	local b, o = buffer.create(total), 0
+	local cima, branco = vector.create(0, 1, 0), vector.create(1, 1, 1)
+	for i, g in Simulador.Geometrias do
+		if not usadas[i] then
+			continue
+		end
+		local em = g.Em
+		for j = 1, g.F do
+			local f = em.F[j]
+			for k = 1, 3 do
+				local p, n, c = em.P[f[k]] - g.Meio, f.fn and em.N[f.fn[k]] or cima, f.fc and em.C[f.fc[k]] or branco
+				buffer.writef32(b, o, p.x)
+				buffer.writef32(b, o + 4, p.y)
+				buffer.writef32(b, o + 8, p.z)
+				buffer.writef32(b, o + 12, n.x)
+				buffer.writef32(b, o + 16, n.y)
+				buffer.writef32(b, o + 20, n.z)
+				buffer.writeu8(b, o + 24, math.round(c.x * 255))
+				buffer.writeu8(b, o + 25, math.round(c.y * 255))
+				buffer.writeu8(b, o + 26, math.round(c.z * 255))
+				o += 28
+			end
+		end
+	end
+	return b, indice
 end
 
 local function valorJson(v)

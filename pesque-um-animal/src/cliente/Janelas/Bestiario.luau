@@ -179,7 +179,7 @@ return function()
 				escolhido = a.Id
 				ficha()
 			end })
-			Vitrine.Animal(a.Id, { Silhueta = r == nil, Maximo = 60, Folga = 0.7, Tam = UDim2.new(1, -8, 0, 80), Pos = UDim2.fromOffset(4, -4), Pai = c })
+			Vitrine.Animal(a.Id, { Silhueta = r == nil, Folga = 0.7, Tam = UDim2.new(1, -8, 0, 80), Pos = UDim2.fromOffset(4, -4), Pai = c })
 			Kit.Texto({ Texto = if r then a.Nome else "???", Max = 17, Esp = 2.5, Tam = UDim2.new(1, -10, 0, 20), Pos = UDim2.new(0, 5, 1, -39), Pai = c })
 			Kit.Texto({ Texto = Formatar.Chance(a.Chance), Max = 14, Ital = true, Esp = 2, Cor = cor:Lerp(BRANCO, 0.45), Tam = UDim2.new(1, -10, 0, 16), Pos = UDim2.new(0, 5, 1, -20), Pai = c })
 			if i % 3 == 0 then

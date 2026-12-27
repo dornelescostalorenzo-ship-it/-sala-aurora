@@ -31,7 +31,7 @@ local BRANCO, PRETO = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local MEIA_VOLTA = ANG(0, math.pi, 0)
 local celular = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
-local Palco = {}
+local Palco = { Detalhe = if celular then 2 else 3 } -- detalhe do animal em cena
 Palco.__index = Palco
 
 -- o chão, a água e os paredões ficam; boias, ilhotas e barquinhos perto da cena somem
@@ -211,22 +211,24 @@ function Palco:Sumir(i: Instance, t: number)
 	end)
 end
 -- Cresce ou encolhe um grupo inteiro (1 = tamanho original). Vale também para o animal (raiz = p.Raiz).
-function Palco:Escalar(raiz: BasePart, de: number, para: number, t: number, estilo, dir)
-	local itens = self.Originais[raiz]
-	if not itens then
-		itens = {}
-		for _, d in (raiz.Parent :: Instance):GetDescendants() do
-			if d:IsA("Weld") and d.Part1 then
-				-- quem posiciona as juntas é o Animador; aqui só mudam de tamanho
-				table.insert(itens, { S = if raiz == self.Raiz and d:GetAttribute("Junta") then nil else d, P = d.Part1, C0 = d.C0, T = (d.Part1 :: BasePart).Size })
-			end
+function Palco:_medir(raiz: BasePart)
+	local itens = {}
+	for _, d in (raiz.Parent :: Instance):GetDescendants() do
+		if d:IsA("Weld") and d.Part1 then
+			-- quem posiciona as juntas é o Animador; aqui só mudam de tamanho
+			table.insert(itens, { S = if raiz == self.Raiz and d:GetAttribute("Junta") then nil else d, P = d.Part1, C0 = d.C0, T = (d.Part1 :: BasePart).Size })
 		end
-		self.Originais[raiz] = itens
+	end
+	self.Originais[raiz] = itens
+end
+function Palco:Escalar(raiz: BasePart, de: number, para: number, t: number, estilo, dir)
+	if not self.Originais[raiz] then
+		self:_medir(raiz)
 	end
 	local anim = if raiz == self.Raiz then self.Anim else nil
 	local function aplicar(e: number)
 		e = math.max(e, 0.01)
-		for _, i in itens do
+		for _, i in self.Originais[raiz] or {} do
 			if i.S then
 				i.S.C0 = CF(i.C0.Position * e) * i.C0.Rotation
 			end
@@ -237,6 +239,9 @@ function Palco:Escalar(raiz: BasePart, de: number, para: number, t: number, esti
 		end
 	end
 	aplicar(de)
+	if raiz == self.Raiz then
+		self.Aplicar = aplicar
+	end
 	self.Escalas[raiz] = { Aplicar = aplicar, De = de, Para = para, T0 = self.T, Dur = t, Estilo = estilo or Enum.EasingStyle.Back, Dir = dir or Enum.EasingDirection.Out }
 end
 -- Cilindro em pé com a base parada em (x, y, z): use p:Crescer para mudar raio e altura.
@@ -529,8 +534,14 @@ end
 function Palco:Bicho(raio: number, silhueta: boolean?, id: string?, detalhe: number?)
 	local fator = if id then 1 else math.clamp(self.Fator, 0.8, 1.6) ^ 0.3
 	local quem = id or self.Animal.Id
+	local mutacao = if id and id ~= self.Animal.Id then nil else self.Mutacao
 	local escala = raio * fator / ConstrutorAnimal.RaioBase(quem)
-	local m = ConstrutorAnimal.Criar(quem, if silhueta then nil else self.Mutacao, { Escala = escala, Silhueta = silhueta, Detalhe = detalhe or (if celular then 2 else 3) })
+	local q = detalhe or Palco.Detalhe
+	-- o molde costuma estar pronto; se não estiver, espera um instante e aceita o melhor que houver
+	if not ConstrutorAnimal.Esperar(quem, mutacao, q, 1.2) then
+		q = ConstrutorAnimal.MelhorPronto(quem, mutacao, q) or q
+	end
+	local m = ConstrutorAnimal.Criar(quem, mutacao, { Escala = escala, Silhueta = silhueta, Detalhe = q, Prioridade = 1 })
 	if self.Modelo then
 		self.Escalas[self.Raiz], self.Originais[self.Raiz] = nil, nil
 		self.Modelo:Destroy()
@@ -544,7 +555,33 @@ function Palco:Bicho(raio: number, silhueta: boolean?, id: string?, detalhe: num
 	self.Meio = m:GetAttribute("Centro")
 	self.Raiz.CFrame = self.Pos.Value * ANG(0, self.Giro, 0)
 	m.Parent = self.Pasta
+	if not m:GetAttribute("Pronto") then
+		m:GetAttributeChangedSignal("Pronto"):Once(function()
+			if self.Modelo == m and self.Originais[self.Raiz] then
+				self:_medir(self.Raiz)
+				self.Aplicar(self.Anim.Escala)
+			end
+		end)
+	end
 	return m
+end
+-- Pontos da superfície do animal em cena, no mundo.
+function Palco:Pontos(): { Vector3 }
+	local lista = {}
+	local locais = ConstrutorAnimal.Pontos(self.Animal.Id, self.Mutacao)
+	if locais then
+		local k = self.TamBicho / ConstrutorAnimal.RaioBase(self.Animal.Id)
+		for i, v in locais do
+			lista[i] = self.Raiz.CFrame * (v * k)
+		end
+	else
+		for _, x in self.Modelo:GetDescendants() do
+			if x:IsA("BasePart") and x.Transparency < 1 then
+				table.insert(lista, x.Position)
+			end
+		end
+	end
+	return lista
 end
 -- Tira o animal de cena e deixa o palco pronto para a cinemática.
 function Palco:Guardar()
