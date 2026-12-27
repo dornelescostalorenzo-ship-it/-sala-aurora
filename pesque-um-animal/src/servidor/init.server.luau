@@ -24,7 +24,6 @@ local Ranking = require(script.Ranking)
 local Recompensas = require(script.Recompensas)
 local Passes = require(script.Passes)
 local Criador = require(script.Criador)
-local Mar = require(script.Mar)
 
 Players.RespawnTime = 3
 local fechando = false
@@ -213,7 +212,6 @@ game:BindToClose(function()
 end)
 
 -- RELÓGIO DO JOGO ----------------------------------------------------------------------------
-task.spawn(Mar.Encher)
 Clima.Iniciar()
 Ranking.Iniciar()
 

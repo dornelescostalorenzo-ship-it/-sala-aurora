@@ -138,7 +138,7 @@ function Roubo.Passo(s)
 	local raiz = Nucleo.Corpo(s.Jogador)
 	if not raiz then
 		Roubo.Devolver(s, "Você caiu e o animal voltou para casa.", "Seu animal voltou para o cercado!")
-	elseif s.Mesa and Bases.Dentro(s.Mesa, raiz.Position) then
+	elseif s.Mesa and Bases.NoLote(s.Mesa, raiz.Position) then
 		entregar(s)
 	elseif os.clock() > c.Ate then
 		Roubo.Devolver(s, "Demorou demais: o animal fugiu de volta.", "Seu animal voltou sozinho para o cercado!")

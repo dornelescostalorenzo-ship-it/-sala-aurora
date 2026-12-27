@@ -1,6 +1,6 @@
 --!nonstrict
 --[[
-	Céu, luz, água e clima. Funciona em camadas: o clima muda a base, a área onde a isca está
+	Céu, luz, cor do mar e clima. Funciona em camadas: o clima muda a base, a área onde a isca está
 	muda por cima e as cinemáticas mandam em tudo. Tirou a camada, o mundo volta ao que era.
 ]]
 local Lighting = game:GetService("Lighting")
@@ -14,6 +14,7 @@ local Climas = require(C.Climas)
 local Config = require(C.Config)
 local Peca = require(C.Peca)
 local Fx = require(script.Parent.Fx)
+local Ondas = require(script.Parent.Ondas)
 local Sons = require(script.Parent.Sons)
 
 local Ambiente = {}
@@ -23,8 +24,8 @@ local V3, CF = Vector3.new, CFrame.new
 local PADRAO = {
 	Hora = 14.2, Ambiente = rgb(140, 140, 153), Externo = rgb(158, 163, 178), Brilho = 2.4,
 	Ar = rgb(199, 224, 245), ArFundo = rgb(140, 184, 230), Densidade = 0.26, Nevoa = 1.1,
-	Agua = rgb(42, 190, 205), AguaTransp = 0.55, Tinta = rgb(255, 255, 255), Saturacao = 0.14, Contraste = 0.05,
-	Nuvens = 0.55, NuvemCor = rgb(255, 255, 255),
+	Tinta = rgb(255, 255, 255), Saturacao = 0.14, Contraste = 0.05,
+	Nuvens = 0.42, NuvemCor = rgb(255, 255, 255),
 }
 local DE_AREA = {
 	praia = {},
@@ -72,7 +73,7 @@ local function aplicar(t: number)
 	vai(Lighting, { ClockTime = f.Hora, Ambient = f.Ambiente, OutdoorAmbient = f.Externo, Brightness = f.Brilho })
 	vai(atm, { Color = f.Ar, Decay = f.ArFundo, Density = f.Densidade, Haze = f.Nevoa })
 	vai(cores, { TintColor = f.Tinta, Saturation = f.Saturacao, Contrast = f.Contraste })
-	vai(workspace.Terrain, { WaterColor = f.Agua, WaterTransparency = f.AguaTransp })
+	Ondas.Tingir(f.Agua, 0.62, t) -- sem "Agua" na camada, o mar volta às cores de cada área
 	vai(nuvens, { Cover = f.Nuvens, Color = f.NuvemCor })
 end
 
@@ -95,7 +96,6 @@ function Ambiente.Area(id: string?)
 	end
 	local a = Areas.PorId[id]
 	local t = table.clone(DE_AREA[id] or {})
-	t.Agua = a.CorAgua
 	t.Ar = a.CorCeu
 	t.ArFundo = a.Cor
 	Ambiente.Camada("area", t, 0.9)
@@ -173,6 +173,7 @@ local function clima()
 		id = nil
 	end
 	Ambiente.Camada("clima", if id then DE_CLIMA[id] else nil, 3)
+	Ondas.Forca = if id == "tempestade" then 2.4 elseif id == "nevasca" then 1.6 else 1
 	trocarPrecipitacao(id)
 	if ceu then
 		ceu.MoonAngularSize = if id == "lua" then 34 else 13
@@ -180,12 +181,14 @@ local function clima()
 end
 
 -- ENFEITES QUE SE MEXEM (hélices do moinho, cristal, planetas) ------------------------------------------
-local moveis = {}
+local moveis, pulsam = {}, {}
 local function achar(mapa: Instance)
 	for _, d in mapa:GetDescendants() do
 		local gira, flutua = d:GetAttribute("Girar"), d:GetAttribute("Flutua")
 		if (gira or flutua) and (d:IsA("BasePart") or d:IsA("Model")) then
-			table.insert(moveis, { I = d, Base = d:GetPivot(), Gira = gira and math.rad(gira), Flutua = flutua, F = math.random() * 6, Eixo = if d.Name == "Helices" then "Z" else "Y" })
+			table.insert(moveis, { I = d, Base = d:GetPivot(), Gira = gira and math.rad(gira), Flutua = flutua, F = math.random() * 6, Local = d:GetAttribute("Local") == true })
+		elseif d:GetAttribute("Pulsa") and d:IsA("BasePart") then
+			table.insert(pulsam, { P = d, F = math.random() * 6 })
 		end
 	end
 end
@@ -206,9 +209,15 @@ local function mexer(dt: number)
 			end
 			if m.Gira then
 				local a = tempo * m.Gira
-				cf = if m.Eixo == "Z" then CF(cf.Position) * CFrame.Angles(0, 0, a) * cf.Rotation else CF(cf.Position) * CFrame.Angles(0, a, 0) * cf.Rotation
+				-- "Local": gira em torno do próprio eixo (hélice, portal); senão, como um pião
+				cf = if m.Local then cf * CFrame.Angles(a, 0, 0) else CF(cf.Position) * CFrame.Angles(0, a, 0) * cf.Rotation
 			end
 			m.I:PivotTo(cf)
+		end
+	end
+	for _, p in pulsam do
+		if math.abs(p.P.Position.Z - cam.Z) < 260 then
+			p.P.Transparency = 0.22 + math.sin(tempo * 1.8 + p.F) * 0.22
 		end
 	end
 end
@@ -217,9 +226,10 @@ function Ambiente.Iniciar()
 	atm = Lighting:FindFirstChildOfClass("Atmosphere")
 	cores = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
 	ceu = Lighting:FindFirstChildOfClass("Sky")
-	task.spawn(function()
-		nuvens = workspace.Terrain:WaitForChild("Clouds", 20)
-	end)
+	nuvens = Instance.new("Clouds")
+	nuvens.Cover, nuvens.Density, nuvens.Color = PADRAO.Nuvens, 0.35, PADRAO.NuvemCor
+	nuvens.Parent = workspace.Terrain
+	Ondas.Iniciar()
 	achar(workspace:WaitForChild("Mapa"))
 	workspace:GetAttributeChangedSignal("Clima"):Connect(clima)
 	if (workspace:GetAttribute("Clima") or "") ~= "" then

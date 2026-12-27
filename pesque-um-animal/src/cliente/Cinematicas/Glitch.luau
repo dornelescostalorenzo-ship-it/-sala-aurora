@@ -104,7 +104,7 @@ return function(p)
 	end
 	p:Ceu({
 		Hora = 0, Ambiente = rgb(126, 70, 84), Externo = rgb(120, 56, 72), Brilho = 1.2, Ar = rgb(46, 0, 14), ArFundo = rgb(150, 0, 34), Densidade = 0.46, Nevoa = 2.6,
-		Agua = rgb(74, 0, 16), AguaTransp = 0.2, Nuvens = 0, Tinta = rgb(255, 214, 220), Saturacao = -0.1, Contraste = 0.2,
+		Agua = rgb(74, 0, 16), Nuvens = 0, Tinta = rgb(255, 214, 220), Saturacao = -0.1, Contraste = 0.2,
 	}, 0.05)
 	-- cubos soltos do cenário
 	local cubos = {}

@@ -2938,7 +2938,7 @@ function Simulador.exportarPecas(raiz, filtro)
 	for _, d in lista do
 		if d:IsA("BasePart") and d._.c.Nome ~= "Terrain" and (not filtro or filtro(d)) then
 			local tr = lerProp(d, "Transparency") or 0
-			if tr < 0.999 then
+			if tr < 0.999 or d:FindFirstChildOfClass("SurfaceGui") or d:FindFirstChildOfClass("BillboardGui") then
 				local cf = cframeDe(d)
 				local s = lerProp(d, "Size")
 				local x, y, z, a, b, c, d1, e, f, g, h, i2 = cf:GetComponents()

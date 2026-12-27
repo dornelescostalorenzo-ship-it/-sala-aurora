@@ -29,6 +29,7 @@ for i = 1, #pasta:GetChildren() do
 	modelo:SetAttribute("Treino", 1)
 	modelo:SetAttribute("Vagas", 0)
 	modelo:SetAttribute("TrancaAte", 0)
+	modelo:SetAttribute("Monte", 0)
 	Bases.Lista[i] = {
 		Numero = i,
 		Modelo = modelo,
@@ -185,12 +186,19 @@ function Bases.Soltar(s)
 	base.Modelo:SetAttribute("Vagas", 0)
 	base.Modelo:SetAttribute("Treino", 1)
 	base.Modelo:SetAttribute("TrancaAte", 0)
+	base.Modelo:SetAttribute("Monte", 0)
 	escrever(base, "BASE LIVRE", "esperando fazendeiro")
 	letreiroTreino(base, 1, 1)
 end
 
 -- POSIÇÕES ------------------------------------------------------------------------------------
+-- dentro da cerca (é o que a tranca protege)
 function Bases.Dentro(base, ponto: Vector3): boolean
+	local p = base.Nucleo.CFrame:PointToObjectSpace(ponto)
+	return p.X >= -31 and p.X <= 12.5 and p.Z <= -5 and p.Z >= -90
+end
+-- em qualquer canto do lote, contando o local de treino (basta pisar aqui para entregar um animal roubado)
+function Bases.NoLote(base, ponto: Vector3): boolean
 	local p = base.Nucleo.CFrame:PointToObjectSpace(ponto)
 	return math.abs(p.X) <= 31 and p.Z <= 1 and p.Z >= -91
 end
@@ -218,7 +226,7 @@ function Bases.Expulsar(base)
 		if s and s ~= base.Sessao then
 			local raiz = Nucleo.Corpo(jogador)
 			if raiz and Bases.Dentro(base, raiz.Position) then
-				jogador.Character:PivotTo(base.Nucleo.CFrame * CFrame.new(math.random(-5, 5), 3.2, 8))
+				jogador.Character:PivotTo(base.Nucleo.CFrame * CFrame.new(-9.5 + math.random(-5, 5), 3.2, 5))
 				Nucleo.Avisar(jogador, "🔒 A base foi trancada e você foi colocado para fora.", "erro")
 			end
 		end
@@ -230,11 +238,25 @@ function Bases.Trancada(base): boolean
 end
 
 -- COFRE -------------------------------------------------------------------------------------------
+-- Tamanho do monte de dinheiro (0 a 30) que todo mundo vê. Escala logarítmica: os primeiros maços aparecem logo.
+local function monte(s)
+	local n = 0
+	if s.Renda > 0 and s.Dados.Cofre >= 1 then
+		n = math.clamp(math.ceil(math.log(1 + s.Dados.Cofre / s.Renda / 6, 2) * 2.7), 1, 30)
+	end
+	if s.Mesa.Modelo:GetAttribute("Monte") ~= n then
+		s.Mesa.Modelo:SetAttribute("Monte", n)
+	end
+end
+
 function Bases.Render(s, segundos: number)
 	local teto = s.Renda * 3600 * Config.CofreHoras
 	if s.Renda > 0 and s.Dados.Cofre < teto then
 		s.Dados.Cofre = math.min(teto, s.Dados.Cofre + s.Renda * segundos)
 		Nucleo.Mudou(s, "Cofre")
+	end
+	if s.Mesa then
+		monte(s)
 	end
 end
 
@@ -253,6 +275,7 @@ function Bases.ConferirCofre(s)
 		s.Dados.Cofre -= valor
 		Nucleo.Mudou(s, "Cofre")
 		Nucleo.Ganhar(s, valor)
+		monte(s)
 		Rede.Enviar(s.Jogador, "Coletou", valor)
 	end
 end

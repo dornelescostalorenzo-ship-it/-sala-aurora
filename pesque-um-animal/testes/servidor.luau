@@ -104,8 +104,9 @@ print("1. partida normal")
 local sim = servidor("A")
 local m = sim.MundoServidor
 sim:avancar(1)
-conferir("mar cheio de água", #(m.game:GetService("Workspace").Terrain._.p.Blocos or m.Agua or {}) >= 0)
-conferir("prévia do mar removida", m.game:GetService("Workspace").Mapa:FindFirstChild("PreviaDoMar") == nil)
+local mapa = m.game:GetService("Workspace").Mapa
+conferir("mapa com oito bases", #mapa.Bases:GetChildren() == 8)
+conferir("mapa com nove áreas de mar", #mapa.Oceano:GetChildren() >= 9)
 local ana = controle(sim, "Ana", 101)
 sim:avancar(1)
 local base = m.game:GetService("Workspace").Mapa.Bases.Base1

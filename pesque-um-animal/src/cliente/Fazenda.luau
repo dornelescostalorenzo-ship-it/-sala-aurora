@@ -1,7 +1,7 @@
 --!nonstrict
 --[[
-	Dá vida às bases: animais nos cercados, local de treino de cada nível, vagas bloqueadas,
-	placas de preço, cofre e campo de força. O servidor só publica atributos; aqui vira cenário.
+	Dá vida às bases: animais nos cercados, local de treino de cada nível, cor da cerca, vagas,
+	placas de preço, monte de dinheiro e campo de força. O servidor só publica atributos; aqui vira cenário.
 	Animais longe são simplificados (menos peças) para rodar bem no celular.
 ]]
 local Players = game:GetService("Players")
@@ -30,10 +30,11 @@ local bases: { any } = {}
 local fila: { any } = {}
 
 local celular = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-local PERTO, LONGE = if celular then 75 else 110, if celular then 190 else 280
-local PECAS_PERTO: number? = if celular then 46 else nil
-local PECAS_LONGE = if celular then 9 else 14
-local RAIO_MAXIMO = 7.6 -- para os gigantes não atropelarem o vizinho
+-- níveis de detalhe dos animais: até que distância, quantas peças no máximo e se mexe
+local DETALHE = if celular
+	then { { Ate = 190, Pecas = 9 }, { Ate = 72, Pecas = 26, Anima = true }, { Ate = 30, Pecas = 64, Anima = true } }
+	else { { Ate = 280, Pecas = 14 }, { Ate = 105, Pecas = 44, Anima = true }, { Ate = 48, Pecas = 115, Anima = true } }
+local RAIO_MAXIMO = 5.4 -- para os gigantes não atropelarem o vizinho
 
 local pasta = Instance.new("Folder")
 pasta.Name = "PescaFazenda"
@@ -69,16 +70,17 @@ local function montar(b, nivel: number)
 	if not a then
 		return
 	end
+	local d = DETALHE[nivel]
 	local escala = math.min(ConstrutorAnimal.Escala(b.Id, b.Fator), RAIO_MAXIMO * math.clamp(b.Fator, 1, 1.25) / ConstrutorAnimal.RaioBase(b.Id))
-	local m = ConstrutorAnimal.Criar(b.Id, b.Mut, { Escala = escala, Maximo = if nivel == 2 then PECAS_PERTO else PECAS_LONGE, SemParticulas = nivel == 1 })
+	local m = ConstrutorAnimal.Criar(b.Id, b.Mut, { Escala = escala, Maximo = d.Pecas, SemParticulas = nivel < 3 })
 	b.Modelo, b.Raiz = m, m.PrimaryPart
 	b.Pes = b.Lugar * CF(0, m:GetAttribute("Chao"), 0)
 	b.Raiz.CFrame = b.Pes
-	if nivel == 2 then
+	if d.Anima then
 		b.Anim = Animador.Novo(m)
 		local rar = Raridades.PorId[a.Raridade]
 		local mut = b.Mut and Mutacoes.PorId[b.Mut]
-		local t = placa(b.Raiz, m:GetAttribute("Topo") + 1.9, 8.4, 3, 52, {
+		local t = placa(b.Raiz, m:GetAttribute("Topo") + 1.9, 7.6, 2.8, 46, {
 			{ Nome = "Nome", H = 0.4, Y = 0, Texto = (if mut then mut.Icone .. " " else "") .. a.Nome },
 			{ Nome = "Raridade", H = 0.28, Y = 0.39, Texto = rar.Nome, Cor = Raridades.CorTexto(rar.Id) },
 			{ Nome = "Renda", H = 0.32, Y = 0.67, Cor = Kit.Cor.Dinheiro },
@@ -135,6 +137,27 @@ local function vestirVagas(base)
 	end
 end
 
+-- a cerca muda de cor a cada dois níveis: madeira, branca, azul, roxa, ouro e diamante
+local CERCAS = {
+	{ "#B5672E", "#5A3826" }, { "#FFF7EA", "#E8503F" }, { "#3FC8F5", "#1F62C9" }, { "#B66CFF", "#5A2BB0" }, { "#FFD23F", "#C77E12" }, { "#7DF3FF", "#FFFFFF" },
+}
+local function vestirCerca(base)
+	local n = base.Modelo:GetAttribute("Vagas") or 0
+	local nivel = math.max(1, (n - Config.VagasIniciais) // Config.VagasPorNivel + 1)
+	local grau = math.clamp(math.ceil(nivel / 2), 1, #CERCAS)
+	if base.Grau == grau then
+		return
+	end
+	base.Grau = grau
+	local ripa, poste = Color3.fromHex(CERCAS[grau][1]), Color3.fromHex(CERCAS[grau][2])
+	for _, p in base.Modelo.Cercas:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Color = if p.Name == "Mourao" then poste elseif p.Name == "CercaX" then ripa:Lerp(poste, 0.12) else ripa
+			p.Material = if grau == #CERCAS and p.Name ~= "Mourao" then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		end
+	end
+end
+
 local function vestirTreino(base)
 	local nivel = base.Modelo:GetAttribute("Treino") or 1
 	if base.NivelTreino == nivel then
@@ -169,25 +192,111 @@ local function trancar(base)
 	end
 end
 
--- Placas de preço só na própria base.
+-- MONTE DE DINHEIRO: maços empilhados em pirâmide em cima do cofre -----------------------------
+local MACOS = {}
+for y, camada in { { { -3, -1, 1, 3 }, { -1, 0, 1 } }, { { -2, 0, 2 }, { -1, 0, 1 } }, { { -1, 1 }, { -0.5, 0.5 } }, { { -1, 1 }, { 0 } }, { { 0 }, { 0 } } } do
+	for _, x in camada[1] do
+		for _, z in camada[2] do
+			table.insert(MACOS, { V3(x * 1.16, (y - 1) * 1.02 + 0.98, z * 1.56), y * 10 + math.abs(x) + math.abs(z) })
+		end
+	end
+end
+table.sort(MACOS, function(a, b)
+	return a[2] < b[2]
+end)
+
+local function vestirMonte(base)
+	local n = base.Modelo:GetAttribute("Monte") or 0
+	n = math.ceil(n / 30 * #MACOS)
+	if n == 0 and not base.Monte then
+		return
+	end
+	if not base.Monte then
+		local m = Instance.new("Model")
+		m.Name = "Monte"
+		local cf = CF(base.Modelo.Cofre.Position) * base.Nucleo.CFrame.Rotation
+		base.Monte, base.Macos = m, {}
+		for i, d in MACOS do
+			local c = cf * CF(d[1]) * ANG(0, (i * 7 % 5 - 2) * 0.05, 0)
+			base.Macos[i] = {
+				Peca.Nova("bloco", V3(2.16, 0.98, 1.46), c, if i % 2 == 0 then "#46C93C" else "#5BDB4C", { Transp = 1, Pai = m }),
+				Peca.Nova("bloco", V3(0.66, 1.02, 1.5), c, "#E4FFD8", { Transp = 1, Pai = m }),
+			}
+		end
+		if not celular then
+			local h = Instance.new("Highlight")
+			h.FillTransparency = 1
+			h.OutlineColor = Color3.new(1, 1, 1)
+			h.DepthMode = Enum.HighlightDepthMode.Occluded
+			h.Parent = m
+			base.Contorno = h
+		end
+		m.Parent = pasta
+	end
+	if base.Contorno then
+		base.Contorno.Enabled = n > 0
+	end
+	for i, m in base.Macos do
+		local t = if i <= n then 0 else 1
+		m[1].Transparency, m[2].Transparency = t, t
+	end
+end
+
+-- QUEM MORA AQUI: retrato e nome em cima do portão; na própria base, uma casinha -----------------------
+local function vestirDono(base)
+	if base.Letreiro then
+		base.Letreiro:Destroy()
+		base.Letreiro = nil
+	end
+	local id = base.Modelo:GetAttribute("DonoId") or 0
+	if id == 0 then
+		return
+	end
+	local meu = id == eu.UserId
+	local g = Kit.Novo("BillboardGui", { Name = "Dono", Size = UDim2.fromScale(if meu then 13 else 11, if meu then 9 else 8), StudsOffsetWorldSpace = V3(0, 9.5, 0), MaxDistance = if meu then 900 else 240, LightInfluence = 0, AlwaysOnTop = meu, Adornee = base.Modelo.Placa })
+	if meu then
+		Kit.Texto({ Texto = "🏠", Max = 100, Borda = false, Tam = UDim2.fromScale(1, 0.66), Pai = g })
+		Kit.Texto({ Texto = "SUA BASE", Max = 60, Esp = 3, Cor = Color3.fromRGB(120, 255, 90), Tam = UDim2.fromScale(1, 0.32), Pos = UDim2.fromScale(0, 0.68), Pai = g })
+	else
+		Kit.Novo("ImageLabel", { Name = "Retrato", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.45, 0.62), BackgroundColor3 = base.Modelo:GetAttribute("Cor") or Kit.Cor.Azul, BorderSizePixel = 0, Image = `rbxthumb://type=AvatarHeadShot&id={id}&w=150&h=150`, Parent = g }, { Kit.Redondo(), Kit.Novo("UIAspectRatioConstraint", {}), Kit.Novo("UIStroke", { Thickness = 3, Color = Color3.new(1, 1, 1) }) })
+		Kit.Texto({ Texto = base.Modelo:GetAttribute("Dono") or "", Max = 60, Esp = 3, Tam = UDim2.fromScale(1, 0.3), Pos = UDim2.fromScale(0, 0.68), Pai = g })
+	end
+	g.Parent = base.Modelo.Placa
+	base.Letreiro = g
+end
+
+-- PLACAS AZUIS DE MELHORIA: nível atual, próximo nível e preço (o preço só na própria base) -----------------
+local function escreverQuadro(quadro, titulo: string, nivel: string, preco: string?, pode: boolean)
+	local gui = quadro.PrimaryPart.Texto
+	gui.Titulo.Text = titulo
+	gui.Nivel.Text = nivel
+	gui.PrecoFundo.Visible = preco ~= nil
+	if preco then
+		gui.PrecoFundo.Preco.Text = preco
+		gui.PrecoFundo.BackgroundColor3 = if pode then Color3.fromRGB(63, 203, 58) else Color3.fromRGB(214, 66, 58)
+	end
+end
+
+local function vestirQuadros(base)
+	if minha(base) then
+		return -- a própria base mostra preços: ver atualizarMinhas
+	end
+	local m = base.Modelo
+	escreverQuadro(m.Treino.QuadroTreino, "Treino", `Nível {m:GetAttribute("Treino") or 1}`, nil, false)
+	escreverQuadro(m.QuadroCercado, "Cercado", if (m:GetAttribute("Vagas") or 0) > 0 then `{m:GetAttribute("Vagas")} vagas` else "vazio", nil, false)
+end
+
+-- Placas flutuantes só na própria base.
 local function placasMinhas(base)
 	if base.Placas then
 		return
 	end
 	local m = base.Modelo
-	local cofre, _ = placa(m.Cofre, 5, 11, 4.6, 130, { { Nome = "Titulo", H = 0.3, Y = 0, Texto = "COFRE" }, { Nome = "Valor", H = 0.44, Y = 0.28, Cor = Kit.Cor.Dinheiro, Esp = 3 }, { Nome = "Dica", H = 0.25, Y = 0.73, Texto = "pise para receber" } })
-	local cercado, _ = placa(m.MelhoriaCercado, 4.4, 9, 3.6, 110, { { Nome = "Titulo", H = 0.42, Y = 0, Texto = "+2 VAGAS", Cor = Color3.fromRGB(160, 215, 255) }, { Nome = "Preco", H = 0.5, Y = 0.44, Cor = Kit.Cor.Dinheiro, Esp = 3 } })
-	local treino, _ = placa(m.Treino.MelhoriaTreino, 4.4, 9, 3.6, 110, { { Nome = "Titulo", H = 0.42, Y = 0, Texto = "MELHORAR TREINO", Cor = Color3.fromRGB(180, 255, 190) }, { Nome = "Preco", H = 0.5, Y = 0.44, Cor = Kit.Cor.Dinheiro, Esp = 3 } })
-	local tranca, _ = placa(m.Tranca.PrimaryPart, 3, 7, 2.4, 70, { { Nome = "Texto", H = 1, Y = 0, Texto = "TRANCAR BASE" } })
-	-- pilha de moedas que cresce com o cofre
-	local moedas = {}
-	for i = 1, 24 do
-		local a = i * 2.4
-		local r = if i <= 9 then 2.4 elseif i <= 17 then 1.5 else 0.6
-		local moeda = Peca.Nova("cil", V3(1.9, 0.34, 1.9), CF(m.Cofre.Position + V3(math.sin(a) * r, 0.45 + math.floor((i - 1) / 4) * 0.36, math.cos(a) * r)) * ANG(0.06 * (i % 3 - 1), 0, 0.05 * (i % 2)), if i % 3 == 0 then "#FFE27A" else "#FFC021", { Mat = Enum.Material.Metal, Transp = 1, Pai = pasta })
-		table.insert(moedas, moeda)
-	end
-	base.Placas = { Cofre = cofre, Cercado = cercado, Treino = treino, Tranca = tranca, Moedas = moedas }
+	local cofre, _ = placa(m.Cofre, 8.4, 12, 4.6, 130, { { Nome = "Valor", H = 0.62, Y = 0, Cor = Kit.Cor.Dinheiro, Esp = 3.5 }, { Nome = "Dica", H = 0.34, Y = 0.64, Texto = "pise para receber" } })
+	local cercado, _ = placa(m.MelhoriaCercado, 3, 7, 1.7, 90, { { Nome = "Titulo", H = 1, Y = 0, Texto = "+2 VAGAS", Cor = Color3.fromRGB(110, 215, 255) } })
+	local treino, _ = placa(m.Treino.MelhoriaTreino, 3, 8, 1.7, 90, { { Nome = "Titulo", H = 1, Y = 0, Texto = "MELHORAR", Cor = Color3.fromRGB(125, 255, 95) } })
+	local tranca, _ = placa(m.Tranca.PrimaryPart, 3, 7, 2.2, 70, { { Nome = "Texto", H = 1, Y = 0, Texto = "TRANCAR BASE" } })
+	base.Placas = { Cofre = cofre, Cercado = cercado, Treino = treino, Tranca = tranca }
 end
 
 local function atualizarMinhas()
@@ -196,26 +305,16 @@ local function atualizarMinhas()
 		return
 	end
 	placasMinhas(base)
-	local d, p = Estado.Dados, base.Placas
+	local d, p, m = Estado.Dados, base.Placas, base.Modelo
 	p.Cofre.Valor.Text = Formatar.Dinheiro(math.floor(d.Cofre or 0))
 	local teto = (d.Renda or 0) * 3600 * Config.CofreHoras
 	p.Cofre.Dica.Text = if teto > 0 and d.Cofre >= teto then "CHEIO!" else "pise para receber"
-	-- escala logarítmica: as primeiras moedas aparecem logo
-	local cheio = if d.Cofre >= 1 and d.Renda > 0 then math.clamp(math.ceil(math.log(1 + d.Cofre / d.Renda / 6, 2) * 2.2), 1, #p.Moedas) else 0
-	if cheio ~= p.Cheio then
-		p.Cheio = cheio
-		for i, m in p.Moedas do
-			m.Transparency = if i <= cheio then 0 else 1
-		end
-	end
 	local custo = Formulas.CustoCercado(d.Cercado)
-	p.Cercado.Titulo.Text = if custo then "+2 VAGAS" else "CERCADO"
-	p.Cercado.Preco.Text = if custo then Formatar.Dinheiro(custo) else "MÁXIMO"
-	p.Cercado.Preco.TextColor3 = if custo and d.Dinheiro < custo then Color3.fromRGB(255, 150, 140) else Kit.Cor.Dinheiro
+	p.Cercado.Titulo.Text = if custo then "+2 VAGAS" else "NO MÁXIMO"
+	escreverQuadro(m.QuadroCercado, "Mais vagas", if custo then `Nível {d.Cercado} > Nível {d.Cercado + 1}` else `Nível {d.Cercado}`, if custo then Formatar.Dinheiro(custo) else "MÁXIMO", custo == nil or d.Dinheiro >= custo)
 	local prox = Treinos.Lista[d.Treino + 1]
-	p.Treino.Titulo.Text = if prox then "MELHORAR TREINO" else "TREINO"
-	p.Treino.Preco.Text = if prox then Formatar.Dinheiro(prox.Preco) else "MÁXIMO"
-	p.Treino.Preco.TextColor3 = if prox and d.Dinheiro < prox.Preco then Color3.fromRGB(255, 150, 140) else Kit.Cor.Dinheiro
+	p.Treino.Titulo.Text = if prox then "MELHORAR" else "NO MÁXIMO"
+	escreverQuadro(m.Treino.QuadroTreino, "Melhoria", if prox then `Nível {d.Treino} > Nível {d.Treino + 1}` else `Nível {d.Treino}`, if prox then Formatar.Dinheiro(prox.Preco) else "MÁXIMO", prox == nil or d.Dinheiro >= prox.Preco)
 end
 
 -- quanto falta para poder trancar de novo (só o cliente do dono precisa saber)
@@ -237,6 +336,21 @@ function Fazenda.Minha()
 	return bases[Estado.Dados.Base]
 end
 
+-- VENDEDORES das barracas: animais de verdade atrás do balcão ---------------------------------------
+local atendentes = {}
+local function vendedores()
+	for _, loja in workspace:WaitForChild("Mapa"):WaitForChild("Lojas"):GetChildren() do
+		local lugar = loja:FindFirstChild("Vendedor")
+		local id = lugar and lugar:GetAttribute("Animal")
+		if lugar and Animais.PorId[id] then
+			local m = ConstrutorAnimal.Criar(id, nil, { Escala = 4.6 / ConstrutorAnimal.RaioBase(id), Maximo = if celular then 60 else 160, SemParticulas = true })
+			m.PrimaryPart.CFrame = CF(lugar.Position + V3(0, m:GetAttribute("Chao"), 0))
+			m.Parent = pasta
+			table.insert(atendentes, { Anim = Animador.Novo(m), Raiz = m.PrimaryPart, Pes = m.PrimaryPart.CFrame, F = math.random() * 9 })
+		end
+	end
+end
+
 -- CICLOS -------------------------------------------------------------------------------------------
 local function referencia(): Vector3
 	local char = eu.Character
@@ -249,10 +363,14 @@ local function escolherDetalhe()
 	for _, base in bases do
 		for _, b in base.Bichos do
 			local d = (b.Lugar.Position - p).Magnitude
-			local quer = if b.Roubado then 0 elseif d < PERTO then 2 elseif d < LONGE then 1 else 0
-			-- histerese: não fica trocando na divisa
-			if quer < b.Nivel and not b.Roubado and d < (if b.Nivel == 2 then PERTO else LONGE) * 1.18 then
-				quer = b.Nivel
+			local quer = 0
+			if not b.Roubado then
+				for n, q in DETALHE do
+					-- folga de 18% para não ficar trocando na divisa
+					if d < q.Ate * (if b.Nivel >= n then 1.18 else 1) then
+						quer = n
+					end
+				end
 			end
 			if quer ~= b.Quer then
 				b.Quer = quer
@@ -291,7 +409,7 @@ local function passo(dt: number)
 		local pecas, cfs = {}, {}
 		for _, base in bases do
 			for _, b in base.Bichos do
-				if b.Anim and (b.D or 999) < 80 then
+				if b.Anim and (b.D or 999) < 70 then
 					local t = agora + b.F
 					-- passeia o olhar e dá uns pulinhos de vez em quando
 					local pulo = math.max(0, math.sin(t * 0.7) - 0.86) * 12 * math.abs(math.sin(t * 8))
@@ -299,6 +417,14 @@ local function passo(dt: number)
 					table.insert(cfs, b.Pes * CF(0, pulo, 0) * ANG(0, math.sin(t * 0.45) * 0.35, 0))
 					b.Anim:Passo(agora, if pulo > 0 then 2 else 1)
 				end
+			end
+		end
+		local aqui = workspace.CurrentCamera.CFrame.Position
+		for _, v in atendentes do
+			if (v.Pes.Position - aqui).Magnitude < 110 then
+				table.insert(pecas, v.Raiz)
+				table.insert(cfs, v.Pes * CF(0, math.abs(math.sin(agora * 2.2 + v.F)) * 0.28, 0) * ANG(0, math.sin(agora * 0.6 + v.F) * 0.4, 0))
+				v.Anim:Passo(agora, 1)
 			end
 		end
 		if #pecas > 0 then
@@ -339,9 +465,19 @@ function Fazenda.Iniciar()
 		end
 		modelo:GetAttributeChangedSignal("Vagas"):Connect(function()
 			vestirVagas(base)
+			vestirCerca(base)
+			vestirQuadros(base)
 		end)
 		modelo:GetAttributeChangedSignal("Treino"):Connect(function()
 			vestirTreino(base)
+			vestirQuadros(base)
+		end)
+		modelo:GetAttributeChangedSignal("Monte"):Connect(function()
+			vestirMonte(base)
+		end)
+		modelo:GetAttributeChangedSignal("DonoId"):Connect(function()
+			vestirDono(base)
+			vestirQuadros(base)
 		end)
 		modelo:GetAttributeChangedSignal("TrancaAte"):Connect(function()
 			trancar(base)
@@ -352,9 +488,14 @@ function Fazenda.Iniciar()
 			end
 		end)
 		vestirVagas(base)
+		vestirCerca(base)
 		vestirTreino(base)
+		vestirMonte(base)
+		vestirDono(base)
+		vestirQuadros(base)
 		prompts(base)
 	end
+	task.spawn(vendedores)
 	eu:GetAttributeChangedSignal("Carregando"):Connect(function()
 		for _, base in bases do
 			prompts(base)
