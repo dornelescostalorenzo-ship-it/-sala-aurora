@@ -32,8 +32,8 @@ local fila: { any } = {}
 local celular = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 -- níveis de detalhe dos animais: até que distância, quantas peças no máximo e se mexe
 local DETALHE = if celular
-	then { { Ate = 190, Pecas = 9 }, { Ate = 72, Pecas = 26, Anima = true }, { Ate = 30, Pecas = 64, Anima = true } }
-	else { { Ate = 280, Pecas = 14 }, { Ate = 105, Pecas = 44, Anima = true }, { Ate = 48, Pecas = 115, Anima = true } }
+	then { { Ate = 170, Pecas = 16 }, { Ate = 66, Pecas = 42, Anima = true }, { Ate = 26, Pecas = 100, Anima = true } }
+	else { { Ate = 280, Pecas = 24 }, { Ate = 100, Pecas = 76, Anima = true }, { Ate = 42, Pecas = 210, Anima = true } }
 local RAIO_MAXIMO = 5.4 -- para os gigantes não atropelarem o vizinho
 
 local pasta = Instance.new("Folder")
@@ -343,7 +343,7 @@ local function vendedores()
 		local lugar = loja:FindFirstChild("Vendedor")
 		local id = lugar and lugar:GetAttribute("Animal")
 		if lugar and Animais.PorId[id] then
-			local m = ConstrutorAnimal.Criar(id, nil, { Escala = 4.6 / ConstrutorAnimal.RaioBase(id), Maximo = if celular then 60 else 160, SemParticulas = true })
+			local m = ConstrutorAnimal.Criar(id, nil, { Escala = 4.6 / ConstrutorAnimal.RaioBase(id), Maximo = if celular then 110 else 300, SemParticulas = true })
 			m.PrimaryPart.CFrame = CF(lugar.Position + V3(0, m:GetAttribute("Chao"), 0))
 			m.Parent = pasta
 			table.insert(atendentes, { Anim = Animador.Novo(m), Raiz = m.PrimaryPart, Pes = m.PrimaryPart.CFrame, F = math.random() * 9 })

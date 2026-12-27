@@ -41,7 +41,9 @@ local function simplificar(modelo: Model, maximo: number)
 	for _, p in modelo:GetChildren() do
 		if p:IsA("BasePart") and p.Transparency < 1 then
 			local a, b, c = p.Size.X, p.Size.Y, p.Size.Z
-			table.insert(lista, { P = p, Area = a * b * c / math.min(a, b, c) })
+			-- os olhos valem mais do que o tamanho deles: sem olhos o bicho vira um tijolo
+			local peso = if p.Name == "Olho" then 9 elseif p.Name == "Pupila" then 5 elseif p.Name == "Astro" then 0.3 else 1
+			table.insert(lista, { P = p, Area = peso * a * b * c / math.min(a, b, c) })
 		end
 	end
 	if #lista <= maximo then

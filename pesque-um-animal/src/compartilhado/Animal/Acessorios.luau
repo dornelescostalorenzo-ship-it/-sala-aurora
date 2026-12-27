@@ -449,7 +449,10 @@ function X.cabana(c)
 	local d = c.Dorso
 	local y = d.Y
 	c:bloco(0, y + 0.12, 0, 2.7, 0.24, 2.7, "#7A4E2C", 0, 0, 0, FIXO)
-	for i = 0, 3 do -- toras
+	if c.Q <= 0 then
+		c:bloco(0, y + 0.95, 0, 2.3, 1.7, 2.3, "#9C6538", 0, 0, 0, FIXO)
+	end
+	for i = 0, if c.Q <= 0 then -1 else 3 do -- toras
 		c:par("bloco", 1.02, y + 0.42 + i * 0.36, 0, 0.3, 0.34, 2.3, if i % 2 == 0 then "#9C6538" else "#8A5630", 0, 0, 0, FIXO)
 		c:bloco(0, y + 0.42 + i * 0.36, 1, 2.3, 0.34, 0.3, if i % 2 == 0 then "#8A5630" else "#9C6538", 0, 0, 0, FIXO)
 		c:par("bloco", 0.78, y + 0.42 + i * 0.36, -1, 0.7, 0.34, 0.3, if i % 2 == 0 then "#8A5630" else "#9C6538", 0, 0, 0, FIXO)
