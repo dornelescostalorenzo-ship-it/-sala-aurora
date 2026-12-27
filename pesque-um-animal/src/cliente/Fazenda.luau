@@ -207,7 +207,7 @@ local function vestirTreino(base)
 	if base.Cenario then
 		base.Cenario:Destroy()
 	end
-	base.Cenario = ConstrutorTreino.Cenario(nivel, base.Modelo.Treino.Ancora.CFrame, pasta)
+	base.Cenario = ConstrutorTreino.Cenario(nivel, base.Modelo.Treino.Ancora.CFrame, pasta, if minha(base) then 2 else 1)
 end
 
 local function prompts(base)

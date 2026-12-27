@@ -1,7 +1,8 @@
 --!nonstrict
--- Monta cada vara de pescar em blocos. Eixo da vara = +Y, cabo na origem, molinete para -Z.
+-- Monta cada vara de pescar. Os blocos daqui são a reserva; a malha (Cenario/Varas.luau) entra no lugar. Eixo da vara = +Y, cabo na origem, molinete para -Z.
 -- O modelo tem PrimaryPart "Cabo" e um Attachment "Ponta" de onde sai a linha.
 local Peca = require(script.Parent.Peca)
+local Roupa = require(script.Parent.Roupa)
 local Varas = require(script.Parent.Varas)
 
 local V3, CF, ANG, rad, pi = Vector3.new, CFrame.new, CFrame.Angles, math.rad, math.pi
@@ -356,6 +357,7 @@ function ConstrutorVara.Criar(varaId: string): Model
 	ponta.Name = "Ponta"
 	ponta.Position = eixo(1)
 	ponta.Parent = raiz
+	Roupa.Vestir(modelo, "vara_" .. v.Id, { Raiz = raiz, Prioridade = 1, Sombra = false, Uv = 0.6, C = { "#" .. v.Cabo:ToHex(), "#" .. v.Haste:ToHex(), "#" .. v.Detalhe:ToHex() } })
 	return modelo
 end
 

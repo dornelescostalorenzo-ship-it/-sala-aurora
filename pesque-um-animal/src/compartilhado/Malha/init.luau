@@ -933,6 +933,32 @@ function Malha:Somar(o)
 	self.nT += o.nT
 end
 
+-- cola outra malha num quadro, com escala; tinta multiplica as cores (para as partes modeladas quase brancas)
+function Malha:Colar(o, q: Quadro, k: number, tinta: vector?)
+	local dp, dn = self.nP, self.nN
+	local e, x, y, z = q[1], q[2], q[3], q[4]
+	local P, N = self.P, self.N
+	for i, p in o.P do
+		P[dp + i] = e + (x * p.x + y * p.y + z * p.z) * k
+	end
+	for i, n in o.N do
+		N[dn + i] = x * n.x + y * n.y + z * n.z
+	end
+	self.nP += o.nP
+	self.nN += o.nN
+	local mapa = {}
+	for i, c in o.C do
+		mapa[i] = self:Cor(if tinta then Tinta.Abrir(c) * tinta else Tinta.Abrir(c))
+	end
+	local t, base, s = self.T, self.nT * 9, o.T
+	for i = 1, o.nT * 9, 9 do
+		t[base + i], t[base + i + 1], t[base + i + 2] = s[i] + dp, s[i + 1] + dp, s[i + 2] + dp
+		t[base + i + 3], t[base + i + 4], t[base + i + 5] = s[i + 3] + dn, s[i + 4] + dn, s[i + 5] + dn
+		t[base + i + 6], t[base + i + 7], t[base + i + 8] = mapa[s[i + 6]], mapa[s[i + 7]], mapa[s[i + 8]]
+	end
+	self.nT += o.nT
+end
+
 -- sorteio próprio: o mesmo desenho aqui, no Studio e no celular
 function Malha.Sorteio(semente: number)
 	local s = semente % 2147483646 + 1

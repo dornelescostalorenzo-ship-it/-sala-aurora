@@ -40,6 +40,24 @@ function Obra:N(perto: number, longe: number): number
 	return if self.Q >= 2 then perto else longe
 end
 
+-- põe outro objeto do catálogo aqui dentro: quadro, escala e op { V, C, P, T (cor das partes tingidas), Q, Sem (materiais) }
+function Obra:Usar(tipo: string, q, k: number?, op)
+	op = op or {}
+	local o = Obra.Nova(floor(self.R() * 1e6), op.Q or self.Q, op.C)
+	o.V, o.P = op.V or 1, op.P or {}
+	Obra.Tipos[tipo](o, o.V)
+	for nome, m in o.M do
+		local tinta = nil
+		if string.sub(nome, 1, 2) == "T_" then
+			nome = string.sub(nome, 3)
+			tinta = cor(op.T or "#2FA0F5")
+		end
+		if not (op.Sem and op.Sem[nome]) then
+			self:De(nome):Colar(m, q, k or 1, tinta)
+		end
+	end
+end
+
 -- quadro em (x, y, z) girado em graus
 local function em(x: number, y: number, z: number, rx: number?, ry: number?, rz: number?)
 	return girado(vec(x, y, z), rx, ry, rz)
@@ -104,7 +122,7 @@ function Obra:Tronco(mat: string, pts: { vector }, raio, base: vector, o)
 	local funda = o.Funda or 0.13
 	local _, U, L = Malha.Trilho(pts, o.Cima or Z)
 	local n = #pts
-	local antes, tintas
+	local antes, tintas, primeiro
 	local rug = {}
 	for j = 1, lados do
 		rug[j] = 1 + (if j % 2 == 0 then funda else -funda) + (R() - 0.5) * 0.1
@@ -129,21 +147,38 @@ function Obra:Tronco(mat: string, pts: { vector }, raio, base: vector, o)
 			end
 		end
 		antes, tintas = anel, cs
+		primeiro = primeiro or anel
+	end
+	-- corte claro com os anéis da madeira
+	local function tampa(fora, c, vira)
+		local claro = o.Miolo or tom(base, 0.42)
+		local aneis = { 1, 0.86, 0.6, 0.34 }
+		for i = 1, #aneis do
+			local a, b = aneis[i], aneis[i + 1]
+			local ca = if i == 1 then tom(base, 0.02) elseif i % 2 == 0 then claro else tom(claro, -0.16)
+			for j = 1, lados do
+				local k = j % lados + 1
+				local A, B = c + (fora[j] - c) * a, c + (fora[k] - c) * a
+				if b then
+					local D, E = c + (fora[j] - c) * b, c + (fora[k] - c) * b
+					if vira then
+						m:Quad(B, A, D, E, ca, ca)
+					else
+						m:Quad(A, B, E, D, ca, ca)
+					end
+				elseif vira then
+					m:Tri(B, A, c, ca)
+				else
+					m:Tri(A, B, c, ca)
+				end
+			end
+		end
 	end
 	if o.Tampa ~= false then
-		-- corte claro com os anéis da madeira
-		local claro = o.Miolo or tom(base, 0.42)
-		local c = pts[n]
-		local fora = antes
-		local meio = {}
-		for j = 1, lados do
-			meio[j] = c + (fora[j] - c) * 0.72
-		end
-		for j = 1, lados do
-			local k = j % lados + 1
-			m:Quad(fora[j], fora[k], meio[k], meio[j], tom(base, -0.05), tom(base, 0.1))
-			m:Tri(meio[j], meio[k], c, claro, claro, tom(claro, -0.18))
-		end
+		tampa(antes, pts[n], false)
+	end
+	if o.Fundo then
+		tampa(primeiro, pts[1], true)
 	end
 end
 
@@ -435,4 +470,23 @@ function Obra:Toldo(mat: string, q, larg: number, prof: number, cai: number, lis
 	end
 end
 
+-- tridente: haste, três dentes com farpa e joia. q aponta para +Y
+function Obra:Tridente(q, k: number, c: vector?, joia: vector?)
+	local o = self
+	local ouro = c or cor("#FFC93A")
+	local f = o:De("Foil")
+	f:Torno(q, { { 0.34 * k, 0 }, { 0.6 * k, 0.16 * k }, { 0.4 * k, 0.5 * k }, { 0.7 * k, 0.8 * k }, { 0.42 * k, 1.1 * k }, { 0, 1.2 * k } }, o:N(14, 9), ouro)
+	for i = -1, 1 do
+		local alto = if i == 0 then 4.6 else 3.7
+		local pts = if i == 0 then { por(q, 0, 0.8 * k, 0), por(q, 0, 2.4 * k, 0), por(q, 0, alto * k, 0) } else Malha.Suave({ por(q, 0, 0.8 * k, 0), por(q, i * 1.3 * k, 1 * k, 0), por(q, i * 1.75 * k, 2 * k, 0), por(q, i * 1.55 * k, alto * k, 0) }, 4)
+		f:Tubo(pts, function(t)
+			return (0.26 - 0.06 * t) * k
+		end, tom(ouro, 0.05), { Lados = o:N(8, 6) })
+		f:Recorte(no(q, if i == 0 then 0 else i * 1.55 * k, alto * k, 0, 0, 0, 0), { { 0, 1.15 * k }, { -0.5 * k, 0.05 * k }, { -0.62 * k, -0.3 * k }, { -0.22 * k, -0.05 * k }, { 0.22 * k, -0.05 * k }, { 0.62 * k, -0.3 * k }, { 0.5 * k, 0.05 * k } }, 0.26 * k, tom(ouro, 0.18), { Chanfro = 0.08 * k })
+	end
+	for _, s in { -1, 1 } do
+		o:De("Glass0"):Cristal(por(q, 0, 0.8 * k, 0.4 * k * s), q[4] * s, 0.3 * k, 0.4 * k, joia or cor("#2FE0D0"), 6)
+		f:Lasca(por(q, 0.5 * k * s, 0.5 * k, 0), unit(q[2] * s + q[3] * 0.4), q[4], 1.5 * k, 0.5 * k, 0.16 * k, 0.4 * k, ouro, tom(ouro, 0.3))
+	end
+end
 return Obra

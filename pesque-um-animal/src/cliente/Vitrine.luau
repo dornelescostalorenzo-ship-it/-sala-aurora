@@ -8,7 +8,9 @@ local Config = require(C.Config)
 local ConstrutorAnimal = require(C.ConstrutorAnimal)
 local ConstrutorTreino = require(C.ConstrutorTreino)
 local ConstrutorVara = require(C.ConstrutorVara)
+local Fabrica = require(C.Fabrica)
 
+local Cenario = require(script.Parent.Cenario)
 local Icones = require(script.Parent.Icones)
 local Kit = require(script.Parent.Kit)
 
@@ -79,7 +81,7 @@ function Vitrine.Carga(nivel: number, o): ViewportFrame
 	return v
 end
 
--- "Foto" de uma área do mar: copia as maiores peças dela do mapa e fotografa de longe.
+-- "Foto" de uma área do mar, com as malhas do mapa (ou as maiores peças dela, se o jogo não puder criar malhas).
 function Vitrine.Area(area, o): ViewportFrame
 	o.Nome = "Foto"
 	local v, cam = quadro(o)
@@ -89,7 +91,9 @@ function Vitrine.Area(area, o): ViewportFrame
 	local mapa = workspace:FindFirstChild("Mapa")
 	local origem = mapa and mapa:FindFirstChild("Oceano") and mapa.Oceano:FindFirstChild(area.Id)
 	local z0 = Config.LinhaVermelhaZ - area.Inicio
-	if origem then
+	cam.CFrame = CFrame.lookAt(Vector3.new(0, 30, z0 + 74), Vector3.new(0, 9, z0 - 60))
+	local malhas = Fabrica.Modo ~= "nenhum"
+	if origem and not malhas then
 		local lista = {}
 		for _, p in origem:GetDescendants() do
 			if p:IsA("BasePart") and p.Transparency < 0.9 and p.Name ~= "Agua" and p.Name ~= "AguaXadrez" then
@@ -117,8 +121,10 @@ function Vitrine.Area(area, o): ViewportFrame
 	mar.Color = area.CorAgua
 	mar.Material = Enum.Material.SmoothPlastic
 	mar.Parent = v
-	cam.CFrame = CFrame.lookAt(Vector3.new(0, 30, z0 + 74), Vector3.new(0, 9, z0 - 60))
 	v.Parent = o.Pai
+	if malhas then
+		Cenario.Foto(area.Id, v, cam.CFrame, cam.FieldOfView / 2)
+	end
 	return v
 end
 

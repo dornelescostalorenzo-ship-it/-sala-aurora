@@ -357,6 +357,51 @@ end
 function Cenario.Ouvir(fn: (Instance, { BasePart }?) -> ())
 	table.insert(ouvintes, fn)
 end
+-- "Foto" de uma parte do mapa (nome do filho de Mapa.Oceano) para uma moldura: entra o que mais aparece da câmera dada
+local TETO = if celular then 22000 else 70000 -- triângulos por foto
+function Cenario.Foto(nome: string, moldura: ViewportFrame, cam: CFrame, meioAngulo: number)
+	local mapa = workspace:FindFirstChild("Mapa")
+	local origem = mapa and mapa:FindFirstChild("Oceano") and mapa.Oceano:FindFirstChild(nome)
+	if not origem then
+		return
+	end
+	local lista = {}
+	for _, v in vagas do
+		if v.G.I:IsDescendantOf(origem) then
+			for _, m in v.M do
+				local p = cam:PointToObjectSpace(m.CF.Position)
+				local r = (if m.Tipo == "parede" then 20 else 7) * math.max(m.S.X, m.S.Y, m.S.Z)
+				local d = math.max(-p.Z, 1)
+				if -p.Z > -r and math.abs(p.X) - r < d * math.tan(math.rad(meioAngulo)) * 1.9 then
+					table.insert(lista, { M = m, D = d, K = r / d })
+				end
+			end
+		end
+	end
+	table.sort(lista, function(a, b)
+		return a.K > b.K
+	end)
+	local gasto = 0
+	for i = 1, math.min(#lista, 260) do
+		local m, d = lista[i].M, lista[i].D
+		local q = if m.Tipo == "parede" and d > 110 then 0 else BAIXO
+		local pedido = moldes[chaveDe(m, q)]
+		if not pedido or pedido.Estado ~= "pronto" then
+			local outro = moldes[chaveDe(m, ALTO)]
+			pedido = if outro and outro.Estado == "pronto" then outro else pedir(m, q, 2)
+		end
+		Fabrica.Quando(pedido, function(molde)
+			if not molde or gasto > TETO or not moldura.Parent then
+				return
+			end
+			local cor = if m.Tinta then (if string.sub(m.Tinta, 1, 1) == "@" then Color3.fromRGB(176, 112, 60) else Color3.fromHex(m.Tinta)) else nil
+			for k, p in Fabrica.Clonar(molde, m.CF, m.S, moldura, true, cor) do
+				p.CastShadow = false
+				gasto += molde.Pecas[k].Tri
+			end
+		end)
+	end
+end
 -- quanto do que está por perto já ficou pronto, de 0 a 1
 function Cenario.Progresso(raio: number): number
 	local tem, total = 0, 0

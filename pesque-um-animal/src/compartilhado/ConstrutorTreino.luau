@@ -1,11 +1,12 @@
 --!nonstrict
 --[[
-	Visual do local de treino, um por nível.
+	Visual do local de treino, um por nível. Os blocos daqui são a reserva: a malha (Cenario/Treino.luau) entra por cima.
 	  Cenario(nivel, cf)  -> enfeites parados em volta do tapete (tudo ancorado)
 	  Carga(nivel)        -> o que o jogador levanta (mova a raiz e o resto acompanha)
 	Coordenadas: centro do tapete na origem, -Z aponta para o letreiro, +Z para a avenida.
 ]]
 local Peca = require(script.Parent.Peca)
+local Roupa = require(script.Parent.Roupa)
 
 local V3, CF, ANG, rad, pi = Vector3.new, CFrame.new, CFrame.Angles, math.rad, math.pi
 local NEON, VIDRO = Enum.Material.Neon, Enum.Material.Glass
@@ -581,27 +582,32 @@ CARGA[10] = function(p)
 	p:n(0, 2.4, 0, 0.9, 0.9, 0.9, "#FFF6C8", 45, 0, 45)
 end
 
-function ConstrutorTreino.Cenario(nivel: number, cf: CFrame, pai: Instance?): Model
+-- detalhe: 2 para a base do jogador, 1 para as vizinhas
+function ConstrutorTreino.Cenario(nivel: number, cf: CFrame, pai: Instance?, detalhe: number?): Model
+	nivel = math.clamp(nivel, 1, #CENARIO)
 	local m = Instance.new("Model")
 	m.Name = "Cenario"
-	CENARIO[math.clamp(nivel, 1, #CENARIO)](pincel(function(forma, tam, c, cor, o)
+	CENARIO[nivel](pincel(function(forma, tam, c, cor, o)
 		o = if o then table.clone(o) else {}
 		o.Pai = m
 		return Peca.Nova(forma, tam, cf * c, cor, o)
 	end))
 	m.Parent = pai
+	Roupa.Vestir(m, "treino" .. nivel, { CF = cf, Q = detalhe })
 	return m
 end
 
 function ConstrutorTreino.Carga(nivel: number, cf: CFrame?, pai: Instance?): Model
+	nivel = math.clamp(nivel, 1, #CARGA)
 	local m, raiz = Peca.Modelo("Carga", cf)
-	CARGA[math.clamp(nivel, 1, #CARGA)](pincel(function(forma, tam, c, cor, o)
+	CARGA[nivel](pincel(function(forma, tam, c, cor, o)
 		o = if o then table.clone(o) else {}
 		o.Pai = m
 		o.Solda = raiz
 		return Peca.Nova(forma, tam, c, cor, o)
 	end))
 	m.Parent = pai
+	Roupa.Vestir(m, "carga" .. nivel, { Raiz = raiz, Prioridade = 1 })
 	return m
 end
 

@@ -1,9 +1,10 @@
 --!nonstrict
--- Ícones em 3D para botões e janelas, montados com blocos (não precisam de imagem enviada).
+-- Ícones em 3D para botões e janelas (não precisam de imagem enviada). Os blocos são a reserva das malhas de Cenario/Simbolos.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local C = ReplicatedStorage:WaitForChild("Compartilhado")
 local ConstrutorVara = require(C.ConstrutorVara)
 local Peca = require(C.Peca)
+local Roupa = require(C.Roupa)
 
 local V3, CF, ANG, rad, pi = Vector3.new, CFrame.new, CFrame.Angles, math.rad, math.pi
 local BRANCO, PRETO = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
@@ -238,7 +239,11 @@ function Icones.Criar(nome: string): Model
 	local m = Instance.new("Model")
 	m.Name = nome
 	local p = setmetatable({ M = m, Em = CF() }, P)
-	;(DESENHO[nome] or DESENHO.estrela)(p)
+	nome = if DESENHO[nome] then nome else "estrela"
+	DESENHO[nome](p)
+	if nome ~= "vara" then
+		Roupa.Vestir(m, "ic_" .. nome, { Prioridade = 1, Uv = 0.3, Sombra = false })
+	end
 	return m
 end
 
