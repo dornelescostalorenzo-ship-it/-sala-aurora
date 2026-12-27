@@ -786,6 +786,116 @@ function Malha.Engrenagem(dentes: number, r1: number, r2: number): { { number } 
 	return r
 end
 
+--[[ TALHA: bloco de oito cantos livres com as arestas chanfradas (pedra lavrada, tábua torta, telha, aduela de arco).
+	c = cantos na ordem dos eixos: ---, +--, -+-, ++-, --+, +-+, -++, +++ (x, y, z).
+	o: Topo (cor de cima), Sem = { ["Z-"] = true... } faces que ninguém vê, Claro (quanto a aresta clareia) ]]
+function Malha:Talha(c: { vector }, ch: number, cor: vector, o)
+	o = o or {}
+	local sem = o.Sem or {}
+	local c1, c2, c3, c4, c5, c6, c7, c8 = c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8]
+	local function P(u: number, v: number, w: number): vector
+		local a, b = c1 + (c2 - c1) * u, c3 + (c4 - c3) * u
+		local d, e = c5 + (c6 - c5) * u, c7 + (c8 - c7) * u
+		local f, g = a + (b - a) * v, d + (e - d) * v
+		return f + (g - f) * w
+	end
+	local a = min(ch / max(mag(c2 - c1), 1e-4), 0.46)
+	local b = min(ch / max(mag(c3 - c1), 1e-4), 0.46)
+	local d = min(ch / max(mag(c5 - c1), 1e-4), 0.46)
+	local A, B, D = 1 - a, 1 - b, 1 - d
+	local topo = o.Topo or cor
+	local claro, fundo = tom(topo, o.Claro or 0.16), tom(cor, -0.2)
+	local lado, meio = tom(cor, -0.07), tom(cor, 0.07)
+	local zm, zM, xm, xM, ym, yM = not sem["Z-"], not sem["Z+"], not sem["X-"], not sem["X+"], not sem["Y-"], not sem["Y+"]
+	if zM then
+		self:Quad(P(a, b, 1), P(A, b, 1), P(A, B, 1), P(a, B, 1), lado, cor)
+	end
+	if zm then
+		self:Quad(P(A, b, 0), P(a, b, 0), P(a, B, 0), P(A, B, 0), lado, cor)
+	end
+	if xM then
+		self:Quad(P(1, b, D), P(1, b, d), P(1, B, d), P(1, B, D), lado, cor)
+	end
+	if xm then
+		self:Quad(P(0, b, d), P(0, b, D), P(0, B, D), P(0, B, d), lado, cor)
+	end
+	if yM then
+		self:Quad(P(a, 1, D), P(A, 1, D), P(A, 1, d), P(a, 1, d), topo)
+	end
+	if ym then
+		self:Quad(P(a, 0, d), P(A, 0, d), P(A, 0, D), P(a, 0, D), fundo)
+	end
+	if yM and zM then
+		self:Quad(P(a, B, 1), P(A, B, 1), P(A, 1, D), P(a, 1, D), claro)
+	end
+	if yM and zm then
+		self:Quad(P(A, B, 0), P(a, B, 0), P(a, 1, d), P(A, 1, d), claro)
+	end
+	if yM and xM then
+		self:Quad(P(1, B, D), P(1, B, d), P(A, 1, d), P(A, 1, D), claro)
+	end
+	if yM and xm then
+		self:Quad(P(0, B, d), P(0, B, D), P(a, 1, D), P(a, 1, d), claro)
+	end
+	if ym and zM then
+		self:Quad(P(a, 0, D), P(A, 0, D), P(A, b, 1), P(a, b, 1), fundo)
+	end
+	if ym and zm then
+		self:Quad(P(A, 0, d), P(a, 0, d), P(a, b, 0), P(A, b, 0), fundo)
+	end
+	if ym and xM then
+		self:Quad(P(A, 0, D), P(A, 0, d), P(1, b, d), P(1, b, D), fundo)
+	end
+	if ym and xm then
+		self:Quad(P(a, 0, d), P(a, 0, D), P(0, b, D), P(0, b, d), fundo)
+	end
+	if xM and zM then
+		self:Quad(P(A, b, 1), P(1, b, D), P(1, B, D), P(A, B, 1), meio)
+	end
+	if xm and zM then
+		self:Quad(P(0, b, D), P(a, b, 1), P(a, B, 1), P(0, B, D), meio)
+	end
+	if xM and zm then
+		self:Quad(P(1, b, d), P(A, b, 0), P(A, B, 0), P(1, B, d), meio)
+	end
+	if xm and zm then
+		self:Quad(P(a, b, 0), P(0, b, d), P(0, B, d), P(a, B, 0), meio)
+	end
+	for u = 0, 1 do
+		for v = 0, 1 do
+			for w = 0, 1 do
+				if (if u == 1 then xM else xm) and (if v == 1 then yM else ym) and (if w == 1 then zM else zm) then
+					local iu, iv, iw = if u == 1 then A else a, if v == 1 then B else b, if w == 1 then D else d
+					local p1, p2, p3 = P(u, iv, iw), P(iu, v, iw), P(iu, iv, w)
+					if (u + v + w) % 2 == 1 then
+						self:Tri(p1, p2, p3, if v == 1 then claro else fundo)
+					else
+						self:Tri(p1, p3, p2, if v == 1 then claro else fundo)
+					end
+				end
+			end
+		end
+	end
+end
+-- os oito cantos de uma caixa no quadro q, tremidos. treme em studs; rnd() de 0 a 1
+function Malha.Cantos(q: Quadro, sx: number, sy: number, sz: number, treme: number?, rnd): { vector }
+	local r = table.create(8)
+	for w = -1, 1, 2 do
+		for v = -1, 1, 2 do
+			for u = -1, 1, 2 do
+				local x, y, z = u * sx / 2, v * sy / 2, w * sz / 2
+				if treme then
+					x += (rnd() - 0.5) * 2 * treme
+					y += (rnd() - 0.5) * 2 * treme
+					z += (rnd() - 0.5) * 2 * treme
+				end
+				table.insert(r, por(q, x, y, z))
+			end
+		end
+	end
+	return r
+end
+
 -- MEDIDAS E ACABAMENTO ---------------------------------------------------------------------------------------------------------
 function Malha:Medir(): (vector, vector)
 	local a, b = vec(1e9, 1e9, 1e9), vec(-1e9, -1e9, -1e9)
