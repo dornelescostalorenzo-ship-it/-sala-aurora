@@ -78,8 +78,9 @@ function Guia.Coletou()
 end
 
 function Guia.Iniciar()
-	local balao = Kit.Caixa({ Nome = "Guia", Tam = UDim2.fromOffset(560, 66), Pos = UDim2.new(0.5, 0, 0, 50), Ancora = Vector2.new(0.5, 0), Cor = Kit.Cor.Creme, Canto = 20, Esp = 4, Borda = Kit.Cor.Laranja, Visivel = false, Pai = Kit.Principal })
-	local texto = Kit.Texto({ Max = 22, Cor = Kit.Cor.Texto, Borda = false, Tam = UDim2.new(1, -30, 1, -12), Pos = UDim2.fromOffset(15, 6), Pai = balao })
+	local balao = Kit.Caixa({ Nome = "Guia", Tam = UDim2.fromOffset(600, 58), Pos = UDim2.new(0.5, 0, 0, 78), Ancora = Vector2.new(0.5, 0), Cor = Kit.Cor.Noite, Transp = 0.22, Canto = 10, Esp = 3, Visivel = false, Pai = Kit.Principal })
+	Kit.Filete(balao, 10, 1, 0.7)
+	local texto = Kit.Texto({ Max = 22, Esp = 2.5, Cor = Color3.fromRGB(255, 236, 150), Tam = UDim2.new(1, -28, 1, -10), Pos = UDim2.fromOffset(14, 5), Pai = balao })
 
 	-- seta: feixe no chão + indicador pulando em cima do destino
 	local pasta = Instance.new("Folder")
@@ -117,8 +118,8 @@ function Guia.Iniciar()
 		end
 		if visto ~= n then
 			visto = n
-			balao.Size = UDim2.fromOffset(500, 60)
-			Kit.Anima(balao, 0.35, { Size = UDim2.fromOffset(560, 66) }, Enum.EasingStyle.Back)
+			balao.Size = UDim2.fromOffset(530, 50)
+			Kit.Anima(balao, 0.35, { Size = UDim2.fromOffset(600, 58) }, Enum.EasingStyle.Back)
 		end
 		balao.Visible = true
 		texto.Text = if type(p.Texto) == "function" then p.Texto() else p.Texto

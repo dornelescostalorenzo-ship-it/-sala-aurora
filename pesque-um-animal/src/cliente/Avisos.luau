@@ -16,7 +16,7 @@ local Novo = Kit.Novo
 local pilha: Frame
 local ultimo, quando = "", 0
 
-local CORES = { ok = Kit.Cor.Verde, erro = Kit.Cor.Vermelho, info = Kit.Cor.Azul, sorte = Kit.Cor.Roxo }
+local CORES = { ok = Kit.Cor.Dinheiro, erro = Color3.fromRGB(255, 82, 78), info = Kit.Cor.Branco, sorte = Color3.fromRGB(226, 150, 255) }
 
 function Avisos.Mostrar(texto: string, tipo: string?)
 	if not pilha or texto == nil or texto == "" then
@@ -42,10 +42,9 @@ function Avisos.Mostrar(texto: string, tipo: string?)
 			end
 		end
 	end
-	local larg = math.clamp(utf8.len(texto) * 12.5 + 50, 220, 640)
-	local f = Kit.Caixa({ Nome = "Aviso", Tam = UDim2.fromOffset(larg, 46), Cor = CORES[tipo or "info"] or Kit.Cor.Azul, Canto = 16, Esp = 3, Pai = nil })
-	f.LayoutOrder = math.floor(agora * 10) % 1000000
-	Kit.Texto({ Texto = texto, Max = 23, Tam = UDim2.new(1, -28, 0.82, 0), Pos = UDim2.new(0, 14, 0.09, 0), Pai = f })
+	-- letra grande com contorno grosso, direto sobre a cena
+	local f = Novo("Frame", { Name = "Aviso", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38), LayoutOrder = math.floor(agora * 10) % 1000000 })
+	Kit.Texto({ Texto = texto, Max = 28, Esp = 3.5, Cor = CORES[tipo or "info"] or CORES.info, Pai = f })
 	local e = Novo("UIScale", { Scale = 0.4, Parent = f })
 	f.Parent = pilha
 	Kit.Anima(e, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -70,7 +69,7 @@ function Avisos.Area(area)
 		antiga:Destroy()
 	end
 	local f = Novo("Frame", { Name = "FaixaArea", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 60), Size = UDim2.fromOffset(620, 104), BackgroundTransparency = 1, Parent = Kit.Topo })
-	Kit.Texto({ Texto = `{area.Icone} {area.Nome}`, Cor = area.Cor:Lerp(Color3.new(1, 1, 1), 0.35), Max = 58, Esp = 5, Tam = UDim2.new(1, 0, 0, 66), Pai = f })
+	Kit.Texto({ Texto = `{area.Icone} {area.Nome}`, Cor = area.Cor:Lerp(Color3.new(1, 1, 1), 0.35), Max = 58, Ital = true, Esp = 5, Tam = UDim2.new(1, 0, 0, 66), Pai = f })
 	Kit.Texto({ Texto = area.Frase, Max = 24, Esp = 2.5, Tam = UDim2.new(1, 0, 0, 32), Pos = UDim2.fromOffset(0, 68), Pai = f })
 	local e = Novo("UIScale", { Scale = 0.5, Parent = f })
 	Kit.Anima(e, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -109,10 +108,13 @@ local function proximo()
 		local r = Raridades.PorId[a.Raridade]
 		local cor = Raridades.CorTexto(r.Id)
 		local mut = d.Mutacao and Mutacoes.PorId[d.Mutacao]
-		local f = Kit.Caixa({ Nome = "Anuncio", Tam = UDim2.fromOffset(640, 88), Pos = UDim2.new(0.5, 0, 0, -120), Ancora = Vector2.new(0.5, 0), Cor = Kit.Cor.Noite, Canto = 20, Borda = cor, Esp = 4, Pai = Kit.Topo })
+		local f = Kit.Caixa({ Nome = "Anuncio", Tam = UDim2.fromOffset(640, 88), Pos = UDim2.new(0.5, 0, 0, -120), Ancora = Vector2.new(0.5, 0), Cor = cor:Lerp(Kit.Cor.Noite, 0.55), Canto = 8, Esp = 4, Pai = Kit.Topo })
+		Kit.Gradiente(Color3.new(1, 1, 1), Color3.fromRGB(120, 122, 150)).Parent = f
+		Kit.Vidro(f, 8, 1, 0.12)
+		Kit.Filete(f, 8, 1, 0.3)
 		Vitrine.Animal(a.Id, { Mutacao = d.Mutacao, Tam = UDim2.fromOffset(110, 110), Pos = UDim2.new(0, 2, 0.5, 0), Ancora = Vector2.new(0, 0.5), Maximo = 60, Pai = f })
-		Kit.Texto({ Texto = `{d.Nome} pescou: {a.Nome}{if mut then " " .. mut.Icone else ""}`, Max = 28, Alinhar = "Esq", Tam = UDim2.new(1, -136, 0.46, 0), Pos = UDim2.new(0, 120, 0.08, 0), Pai = f })
-		Kit.Texto({ Texto = `{Formatar.Maiusculas(r.Nome)} · {Formatar.Chance(a.Chance)}`, Cor = cor, Max = 26, Alinhar = "Esq", Tam = UDim2.new(1, -136, 0.38, 0), Pos = UDim2.new(0, 120, 0.54, 0), Pai = f })
+		Kit.Texto({ Texto = `{d.Nome} pescou: {a.Nome}{if mut then " " .. mut.Icone else ""}`, Max = 29, Esp = 3, Alinhar = "Esq", Tam = UDim2.new(1, -136, 0.46, 0), Pos = UDim2.new(0, 120, 0.08, 0), Pai = f })
+		Kit.Texto({ Texto = `{Formatar.Maiusculas(r.Nome)} · {Formatar.Chance(a.Chance)}`, Cor = cor:Lerp(Color3.new(1, 1, 1), 0.25), Max = 27, Ital = true, Esp = 3, Alinhar = "Esq", Tam = UDim2.new(1, -136, 0.38, 0), Pos = UDim2.new(0, 120, 0.54, 0), Pai = f })
 		Kit.Anima(f, 0.45, { Position = UDim2.new(0.5, 0, 0, 14) }, Enum.EasingStyle.Back)
 		Sons.Acorde({ 0, 7, 12 }, 0.09, 0.6)
 		chat(`<font color="#{cor:ToHex()}">[{limpo(r.Nome)}]</font> {limpo(d.Nome)} pescou <b>{limpo(a.Nome)}</b> ({Formatar.Chance(a.Chance)})`)
@@ -135,8 +137,8 @@ function Avisos.Anunciar(d)
 end
 
 function Avisos.Iniciar()
-	pilha = Novo("Frame", { Name = "Avisos", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 108), Size = UDim2.fromOffset(660, 220), BackgroundTransparency = 1, Parent = Kit.Topo }, {
-		Novo("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+	pilha = Novo("Frame", { Name = "Avisos", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 128), Size = UDim2.fromOffset(820, 220), BackgroundTransparency = 1, Parent = Kit.Topo }, {
+		Novo("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
 	})
 end
 

@@ -25,10 +25,10 @@ return function()
 		local lista = Kit.Rolagem({ Pai = janela.Conteudo, Vao = 12 })
 		for i, p in Config.Passes do
 			if p.Id > 0 then
-				local q = Kit.Caixa({ Nome = p.Chave, Tam = UDim2.new(1, -8, 0, 96), Cor = Cor.Creme2, Canto = 18, Ordem = i, Pai = lista })
+				local q = Kit.Painel({ Nome = p.Chave, Tam = UDim2.new(1, -8, 0, 96), Canto = 8, Ordem = i, Pai = lista })
 				Kit.Texto({ Texto = p.Icone, Max = 54, Borda = false, Tam = UDim2.fromOffset(76, 76), Pos = UDim2.fromOffset(12, 10), Pai = q })
 				Kit.Texto({ Texto = p.Nome, Max = 30, Alinhar = "Esq", Tam = UDim2.new(1, -310, 0, 42), Pos = UDim2.fromOffset(100, 8), Pai = q })
-				Kit.Texto({ Texto = p.Descricao, Max = 18, Cor = Cor.Texto, Borda = false, Alinhar = "Esq", Tam = UDim2.new(1, -310, 0, 40), Pos = UDim2.fromOffset(100, 48), Pai = q })
+				Kit.Texto({ Texto = p.Descricao, Max = 18, Fina = true, Cor = Cor.Texto2, Alinhar = "Esq", Tam = UDim2.new(1, -310, 0, 40), Pos = UDim2.fromOffset(100, 48), Pai = q })
 				local b = Kit.Botao({ Texto = "", Tam = UDim2.fromOffset(180, 62), Pos = UDim2.new(1, -14, 0.5, 0), Ancora = Vector2.new(1, 0.5), Max = 26, Pai = q, Ao = function()
 					if not Estado.Dados.Passes[p.Chave] then
 						MarketplaceService:PromptGamePassPurchase(Players.LocalPlayer, p.Id)
@@ -39,7 +39,7 @@ return function()
 		end
 	end
 
-	janela = Kit.Janela({ Nome = "Passes", Titulo = "Passes", Icone = "💎", Cor = Cor.Verde, Tam = Vector2.new(780, 480), Ao = function()
+	janela = Kit.Janela({ Nome = "Passes", Titulo = "Passes", Icone3D = "diamante", Cor = Cor.Ciano, Tam = Vector2.new(780, 480), Ao = function()
 		if #linhas == 0 then
 			construir()
 		end

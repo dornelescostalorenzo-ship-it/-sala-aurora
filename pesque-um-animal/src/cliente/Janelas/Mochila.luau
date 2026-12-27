@@ -51,27 +51,34 @@ return function()
 
 	local function detalhes()
 		local b = escolhido and achar(escolhido)
-		ui.Detalhe:ClearAllChildren()
-		Kit.Canto(20).Parent = ui.Detalhe
-		Kit.Borda(nil, 3).Parent = ui.Detalhe
+		local f = ui.Detalhe
+		f:ClearAllChildren()
+		local cor = if b then Raridades.CorTexto(Animais.PorId[b.A].Raridade) else Cor.Cinza
+		f.BackgroundColor3 = cor
+		Kit.Canto(8).Parent = f
+		Kit.Borda(nil, 3).Parent = f
+		Kit.Gradiente(Color3.new(1, 1, 1), Color3.fromRGB(84, 86, 116)).Parent = f
+		Kit.Filete(f, 8, nil, 0.5)
 		if not b then
-			Kit.Texto({ Texto = "Toque em um animal para ver os detalhes.", Max = 22, Cor = Cor.Texto, Borda = false, Tam = UDim2.new(1, -30, 1, -30), Pos = UDim2.fromOffset(15, 15), Pai = ui.Detalhe })
+			Kit.Texto({ Texto = "Toque em um animal para ver os detalhes", Max = 24, Tam = UDim2.new(1, -30, 1, -30), Pos = UDim2.fromOffset(15, 15), Pai = f })
 			return
 		end
 		local a = Animais.PorId[b.A]
 		local rar = Raridades.PorId[a.Raridade]
 		local mut = b.M and Mutacoes.PorId[b.M]
-		Vitrine.Animal(b.A, { Mutacao = b.M, Girar = true, Tam = UDim2.new(1, -20, 0, 172), Pos = UDim2.fromOffset(10, 6), Pai = ui.Detalhe })
-		Kit.Texto({ Texto = a.Nome, Max = 26, Tam = UDim2.new(1, -20, 0, 34), Pos = UDim2.fromOffset(10, 178), Pai = ui.Detalhe })
-		Kit.Texto({ Texto = rar.Nome .. (if mut then ` · {mut.Icone} {mut.Nome}` else ""), Max = 20, Cor = Raridades.CorTexto(rar.Id), Tam = UDim2.new(1, -20, 0, 26), Pos = UDim2.fromOffset(10, 212), Pai = ui.Detalhe })
-		Kit.Texto({ Texto = `{Formatar.Dinheiro(renda(b))}/s · {Formatar.Peso(Formulas.Peso(b.A, b.F))}`, Max = 20, Cor = Cor.Texto, Borda = false, Tam = UDim2.new(1, -20, 0, 26), Pos = UDim2.fromOffset(10, 238), Pai = ui.Detalhe })
-		Kit.Botao({ Texto = if b.V then "Guardar" else "Pôr no cercado", Cor = if b.V then Cor.Cinza else Cor.Azul, Tam = UDim2.new(1, -28, 0, 52), Pos = UDim2.new(0.5, 0, 1, -74), Ancora = Vector2.new(0.5, 1), Max = 24, Pai = ui.Detalhe, Ao = function()
+		Vitrine.Animal(b.A, { Mutacao = b.M, Girar = true, Tam = UDim2.new(1, -8, 0, 176), Pos = UDim2.fromOffset(4, 4), Pai = f })
+		Kit.Texto({ Texto = a.Nome, Max = 27, Ital = true, Esp = 3, Tam = UDim2.new(1, -16, 0, 36), Pos = UDim2.fromOffset(8, 176), Pai = f })
+		local selo = Kit.Caixa({ Nome = "Selo", Tam = UDim2.new(1, -28, 0, 30), Pos = UDim2.fromOffset(14, 214), Cor = Cor.Noite, Canto = 6, Esp = 2, Pai = f })
+		Kit.Texto({ Texto = Formatar.Maiusculas(rar.Nome) .. (if mut then `  ·  {mut.Icone} {mut.Nome} {mut.Mult}x` else ""), Max = 18, Esp = 2, Cor = cor:Lerp(Color3.new(1, 1, 1), 0.25), Tam = UDim2.new(1, -12, 0.84, 0), Pos = UDim2.new(0, 6, 0.08, 0), Pai = selo })
+		Kit.Texto({ Texto = Formatar.Dinheiro(renda(b)) .. "/s", Max = 31, Ital = true, Esp = 3, Cor = Cor.Dinheiro, Tam = UDim2.new(1, -20, 0, 36), Pos = UDim2.fromOffset(10, 250), Pai = f })
+		Kit.Texto({ Texto = Formatar.Peso(Formulas.Peso(b.A, b.F)), Max = 19, Esp = 2.5, Tam = UDim2.new(1, -20, 0, 24), Pos = UDim2.fromOffset(10, 286), Pai = f })
+		Kit.Botao({ Texto = if b.V then "Guardar" else "Pôr no cercado", Cor = if b.V then Cor.Cinza else Cor.Azul, Tam = UDim2.new(1, -24, 0, 52), Pos = UDim2.new(0.5, 0, 1, -72), Ancora = Vector2.new(0.5, 1), Max = 24, Pai = ui.Detalhe, Ao = function()
 			local ok, msg = Rede.Pedir(if b.V then "Guardar" else "Colocar", b.U)
 			if not ok then
 				Avisos.Mostrar(msg, "erro")
 			end
 		end })
-		Kit.Botao({ Texto = "Vender " .. Formatar.Dinheiro(Formulas.PrecoVenda(b.A, b.M, b.F)), Cor = Cor.Vermelho, Tam = UDim2.new(1, -28, 0, 52), Pos = UDim2.new(0.5, 0, 1, -14), Ancora = Vector2.new(0.5, 1), Max = 24, Pai = ui.Detalhe, Ao = function(botao)
+		Kit.Botao({ Texto = "Vender " .. Formatar.Dinheiro(Formulas.PrecoVenda(b.A, b.M, b.F)), Cor = Cor.Vermelho, Tam = UDim2.new(1, -24, 0, 52), Pos = UDim2.new(0.5, 0, 1, -12), Ancora = Vector2.new(0.5, 1), Max = 24, Pai = ui.Detalhe, Ao = function(botao)
 			-- raridades altas pedem um segundo toque
 			if rar.Ordem >= 4 and not botao:GetAttribute("Certeza") then
 				botao:SetAttribute("Certeza", true)
@@ -92,19 +99,17 @@ return function()
 	local function celula(b)
 		local a = Animais.PorId[b.A]
 		local cor = Raridades.CorTexto(a.Raridade)
-		local c = Kit.Novo("TextButton", { Name = "Animal", Text = "", AutoButtonColor = false, BackgroundColor3 = cor:Lerp(Color3.new(1, 1, 1), 0.72), Parent = ui.Grade }, { Kit.Canto(16), Kit.Borda(cor:Lerp(Cor.Tinta, 0.35), 3) })
-		Vitrine.Animal(b.A, { Mutacao = b.M, Maximo = 26, Tam = UDim2.new(1, -6, 0, 84), Pos = UDim2.fromOffset(3, 0), Pai = c })
-		Kit.Texto({ Texto = a.Nome, Max = 15, Esp = 2, Tam = UDim2.new(1, -8, 0, 20), Pos = UDim2.fromOffset(4, 82), Pai = c })
-		Kit.Texto({ Texto = Formatar.Dinheiro(renda(b)) .. "/s", Max = 16, Esp = 2, Cor = Cor.Dinheiro, Tam = UDim2.new(1, -8, 0, 20), Pos = UDim2.fromOffset(4, 101), Pai = c })
-		if b.M then
-			Kit.Texto({ Texto = Mutacoes.PorId[b.M].Icone, Max = 24, Borda = false, Tam = UDim2.fromOffset(28, 28), Pos = UDim2.fromOffset(4, 4), Pai = c })
-		end
-		local casa = Kit.Texto({ Texto = "🏡", Max = 22, Borda = false, Tam = UDim2.fromOffset(26, 26), Pos = UDim2.new(1, -30, 0, 4), Pai = c })
-		c.Activated:Connect(function()
-			Sons.Tocar("clique")
+		local c = Kit.Celula({ Nome = "Animal", Cor = cor, Pai = ui.Grade, Ao = function()
 			escolhido = b.U
 			detalhes()
-		end)
+		end })
+		Vitrine.Animal(b.A, { Mutacao = b.M, Maximo = 26, Tam = UDim2.new(1, -6, 0, 86), Pos = UDim2.fromOffset(3, 0), Pai = c })
+		Kit.Texto({ Texto = a.Nome, Max = 15, Esp = 2.5, Tam = UDim2.new(1, -8, 0, 19), Pos = UDim2.new(0, 4, 1, -42), Pai = c })
+		Kit.Texto({ Texto = Formatar.Dinheiro(renda(b)) .. "/s", Max = 18, Ital = true, Esp = 2.5, Cor = Cor.Dinheiro, Tam = UDim2.new(1, -8, 0, 21), Pos = UDim2.new(0, 4, 1, -25), Pai = c })
+		if b.M then
+			Kit.Texto({ Texto = Mutacoes.PorId[b.M].Icone, Max = 24, Borda = false, Tam = UDim2.fromOffset(28, 28), Pos = UDim2.fromOffset(5, 5), Pai = c })
+		end
+		local casa = Kit.Texto({ Texto = "🏡", Max = 22, Borda = false, Tam = UDim2.fromOffset(26, 26), Pos = UDim2.new(1, -32, 0, 5), Pai = c })
 		return { Botao = c, Casa = casa }
 	end
 
@@ -168,7 +173,7 @@ return function()
 				Avisos.Mostrar(r, "erro")
 			end
 		end })
-		ui.Resumo = Kit.Texto({ Max = 20, Cor = Cor.Texto, Borda = false, Tam = UDim2.fromOffset(280, 50), Pos = UDim2.fromOffset(222, 0), Pai = topo })
+		ui.Resumo = Kit.Texto({ Max = 20, Esp = 2.5, Tam = UDim2.fromOffset(280, 50), Pos = UDim2.fromOffset(222, 0), Pai = topo })
 		ui.Ate = Kit.Botao({ Texto = "", Tam = UDim2.fromOffset(170, 50), Pos = UDim2.new(1, -258, 0, 0), Ancora = Vector2.new(1, 0), Max = 21, Pai = topo, Ao = function()
 			limite = limite % 5 + 1
 			atualizar()
@@ -186,12 +191,12 @@ return function()
 				Avisos.Mostrar(r, "erro")
 			end
 		end })
-		local area = Kit.Caixa({ Nome = "Area", Tam = UDim2.new(1, -286, 1, -62), Pos = UDim2.fromOffset(0, 62), Cor = Cor.Creme2, Canto = 18, Corta = true, Pai = janela.Conteudo })
-		ui.Grade = Kit.Rolagem({ Grade = UDim2.fromOffset(116, 126), Pai = area })
-		ui.Detalhe = Kit.Novo("Frame", { Name = "Detalhe", Size = UDim2.new(0, 274, 1, -62), Position = UDim2.new(1, 0, 0, 62), AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = Cor.Creme2, Parent = janela.Conteudo })
+		local area = Kit.Caixa({ Nome = "Area", Tam = UDim2.new(1, -286, 1, -62), Pos = UDim2.fromOffset(0, 62), Cor = Cor.Fundo, Canto = 8, Corta = true, Pai = janela.Conteudo })
+		ui.Grade = Kit.Rolagem({ Grade = UDim2.fromOffset(119, 130), Pai = area })
+		ui.Detalhe = Kit.Novo("Frame", { Name = "Detalhe", Size = UDim2.new(0, 274, 1, -62), Position = UDim2.new(1, 0, 0, 62), AnchorPoint = Vector2.new(1, 0), BorderSizePixel = 0, Parent = janela.Conteudo })
 	end
 
-	janela = Kit.Janela({ Nome = "Mochila", Titulo = "Meus Animais", Icone = "🎒", Cor = Cor.Laranja, Tam = Vector2.new(980, 560), Ao = function()
+	janela = Kit.Janela({ Nome = "Mochila", Titulo = "Meus Animais", Icone3D = "mochila", Cor = Cor.Laranja, Tam = Vector2.new(980, 560), Ao = function()
 		if not ui.Grade then
 			construir()
 		end

@@ -81,7 +81,7 @@ return function()
 		})
 	end
 
-	janela = Kit.Janela({ Nome = "Criador", Titulo = "Painel do Criador", Icone = "🛠️", Cor = Cor.Tinta, Tam = Vector2.new(900, 540), Ao = function()
+	janela = Kit.Janela({ Nome = "Criador", Titulo = "Painel do Criador", Icone3D = "ferramenta", Cor = Cor.Roxo, Tam = Vector2.new(900, 540), Ao = function()
 		if not feito then
 			construir()
 		end

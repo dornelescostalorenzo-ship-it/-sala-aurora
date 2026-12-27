@@ -39,10 +39,10 @@ return function()
 	local function construir()
 		local lista = Kit.Rolagem({ Pai = janela.Conteudo, Vao = 12 })
 		local function linha(ordem: number, chave: string, icone: string, nome: string, texto: string, proximo: (any) -> any)
-			local q = Kit.Caixa({ Nome = chave, Tam = UDim2.new(1, -8, 0, 80), Cor = Cor.Creme2, Canto = 18, Ordem = ordem, Pai = lista })
+			local q = Kit.Painel({ Nome = chave, Tam = UDim2.new(1, -8, 0, 80), Canto = 8, Ordem = ordem, Pai = lista })
 			Kit.Texto({ Texto = icone, Max = 42, Borda = false, Tam = UDim2.fromOffset(60, 60), Pos = UDim2.fromOffset(12, 10), Pai = q })
 			Kit.Texto({ Texto = nome, Max = 26, Alinhar = "Esq", Tam = UDim2.new(1, -350, 0, 34), Pos = UDim2.fromOffset(84, 8), Pai = q })
-			Kit.Texto({ Texto = texto, Max = 17, Cor = Cor.Texto, Borda = false, Alinhar = "Esq", Tam = UDim2.new(1, -350, 0, 30), Pos = UDim2.fromOffset(84, 42), Pai = q })
+			Kit.Texto({ Texto = texto, Max = 17, Fina = true, Cor = Cor.Texto2, Alinhar = "Esq", Tam = UDim2.new(1, -350, 0, 30), Pos = UDim2.fromOffset(84, 42), Pai = q })
 			botoes[chave] = Kit.Botao({ Texto = "", Tam = UDim2.fromOffset(240, 56), Pos = UDim2.new(1, -14, 0.5, 0), Ancora = Vector2.new(1, 0.5), Max = 22, Pai = q, Ao = function()
 				mudar(chave, proximo(Estado.Dados.Ajustes[chave]))
 			end })
@@ -61,7 +61,7 @@ return function()
 		end)
 	end
 
-	janela = Kit.Janela({ Nome = "Ajustes", Titulo = "Ajustes", Icone = "⚙️", Cor = Cor.Cinza, Tam = Vector2.new(780, 460), Ao = function()
+	janela = Kit.Janela({ Nome = "Ajustes", Titulo = "Ajustes", Icone3D = "engrenagem", Cor = Cor.Azul, Tam = Vector2.new(780, 460), Ao = function()
 		if not botoes.Musica then
 			construir()
 		end

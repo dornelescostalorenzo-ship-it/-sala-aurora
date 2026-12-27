@@ -1,7 +1,8 @@
 --!nonstrict
 --[[
-	Tela principal: dinheiro, força, alcance, menu, atalhos, chips de clima/sorte
-	e o botão de ação que muda conforme o lugar (lançar, treinar, trancar).
+	Tela principal. À esquerda, os botões grandes; embaixo, força, alcance e dinheiro em letra pesada;
+	à direita, os quadradinhos; no alto, a próxima área e os chips de clima e sorte; e no centro o
+	botão de ação, que muda conforme o lugar (lançar, treinar, trancar).
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,7 +23,7 @@ local Sons = require(script.Parent.Sons)
 local Hud = {}
 local Novo, Cor = Kit.Novo, Kit.Cor
 local eu = Players.LocalPlayer
-local pecas: any = {}
+local pecas: any = { Botoes = {} }
 
 -- LUGARES --------------------------------------------------------------------------------------
 function Hud.Raiz(): BasePart?
@@ -62,25 +63,37 @@ function Hud.Ir(destino: string)
 end
 
 -- PEÇAS DA TELA -----------------------------------------------------------------------------------
-local function pilula(nome: string, icone: string, corIcone: Color3, y: number, larg: number, alt: number, max: number)
-	local f = Kit.Caixa({ Nome = nome, Tam = UDim2.fromOffset(larg, alt), Pos = UDim2.fromOffset(12, y), Cor = Cor.Noite, Transp = 0.18, Canto = alt // 2, Esp = 3, Pai = pecas.Esquerda })
-	local bola = Kit.Caixa({ Nome = "Icone", Tam = UDim2.fromOffset(alt - 8, alt - 8), Pos = UDim2.new(0, 4, 0.5, 0), Ancora = Vector2.new(0, 0.5), Cor = corIcone, Canto = alt, Esp = 2.5, Pai = f })
-	Kit.Texto({ Texto = icone, Max = alt * 0.55, Borda = if icone == "$" then nil else false, Tam = UDim2.fromScale(0.8, 0.8), Pos = UDim2.fromScale(0.1, 0.1), Pai = bola })
-	local t = Kit.Texto({ Nome = "Valor", Texto = "0", Max = max, Alinhar = "Esq", Tam = UDim2.new(1, -alt - 18, 0.86, 0), Pos = UDim2.new(0, alt + 6, 0.07, 0), Pai = f })
+-- número grande em itálico com ícone 3D, solto sobre a paisagem
+local function numero(nome: string, icone: string, cor: Color3, y: number, alt: number, max: number)
+	local f = Novo("Frame", { Name = nome, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, y), Size = UDim2.fromOffset(330, alt), Parent = pecas.Raiz }, { Novo("UIScale", {}) })
+	local lado = math.round(alt * 1.12)
+	Kit.Icone(icone, { Tam = UDim2.fromOffset(lado, lado), Pos = UDim2.new(0, 0, 0.5, 0), Ancora = Vector2.new(0, 0.5), Pai = f })
+	local t = Kit.Texto({ Nome = "Valor", Texto = "0", Max = max, Ital = true, Cor = Color3.new(1, 1, 1), Esp = 3.5, Alinhar = "Esq", Tam = UDim2.new(1, -lado - 8, 1, 0), Pos = UDim2.fromOffset(lado + 6, 0), Pai = f })
+	Novo("UIGradient", { Rotation = 90, Color = ColorSequence.new(cor:Lerp(Color3.new(1, 1, 1), 0.45), cor), Parent = t })
 	return f, t
 end
 
-local function botaoMenu(pai, ordem: number, icone: string, nome: string, cor: Color3, ao)
-	local b = Kit.Botao({ Nome = nome, Icone = icone, Cor = cor, Tam = UDim2.fromOffset(74, 74), Max = 36, Canto = 18, Ordem = ordem, Ao = ao, Pai = pai })
-	b.Rotulo.Size = UDim2.fromScale(0.8, 0.56)
-	b.Rotulo.Position = UDim2.fromScale(0.1, 0.08)
-	Kit.Texto({ Nome = "Nome", Texto = nome, Max = 17, Esp = 2, Tam = UDim2.new(1, 4, 0.32, 0), Pos = UDim2.new(0, -2, 0.65, 0), Pai = b })
+-- botão grande da esquerda: ícone 3D saindo da moldura e o nome ao lado
+local function botaoGrande(ordem: number, icone: string, nome: string, cor: Color3, ao)
+	local b = Kit.Botao({ Nome = nome, Texto = nome, Icone3D = icone, Cor = cor, Tam = UDim2.fromOffset(184, 58), Max = 24, Esp = 4, Ordem = ordem, Ao = ao, Pai = pecas.Menu })
+	pecas.Botoes[nome] = b
+	return b
+end
+
+-- quadradinho da direita
+local function botaoPequeno(ordem: number, icone: string, nome: string, cor: Color3, ao)
+	local b = Kit.Botao({ Nome = nome, Texto = nome, Cor = cor, Tam = UDim2.fromOffset(64, 64), Max = 14, Esp = 3.5, Ordem = ordem, Ao = ao, Pai = pecas.Lado })
+	b.Rotulo.Size = UDim2.new(1, 8, 0, 18)
+	b.Rotulo.Position = UDim2.new(0, -4, 1, -17)
+	Kit.Icone(icone, { Tam = UDim2.fromOffset(58, 58), Pos = UDim2.new(0.5, 0, 0, -5), Ancora = Vector2.new(0.5, 0), Pai = b })
+	b.Rotulo.ZIndex = 2
+	pecas.Botoes[nome] = b
 	return b
 end
 
 -- Bolinha vermelha de "tem coisa nova aqui".
 function Hud.Alerta(nome: string, ligado: boolean)
-	local b = pecas.Menu and pecas.Menu:FindFirstChild(nome)
+	local b = pecas.Botoes[nome]
 	if not b then
 		return
 	end
@@ -154,12 +167,14 @@ local function atualizar()
 	end
 	alvo = d.Dinheiro
 	pecas.Renda.Text = "+" .. Formatar.Dinheiro(d.Renda) .. "/s"
+	pecas.Renda.Visible = d.Renda > 0
 	pecas.Forca.Text = Formatar.Numero(d.Forca)
 	local alcance = Formulas.Alcance(d.Vara, d.Forca)
 	pecas.Alcance.Text = `{math.floor(alcance)} m`
 	local prox = Hud.ProximaArea(alcance)
 	if prox then
-		pecas.Meta.Text = `{prox.Icone} {prox.Nome}: {prox.Inicio} m`
+		pecas.Meta.Text = `{prox.Icone} {prox.Nome}  {math.floor(alcance)}/{prox.Inicio} m`
+		pecas.CorMeta.BackgroundColor3 = prox.Cor
 		local antes = Areas.Lista[prox.Ordem - 1].Inicio
 		pecas.BarraMeta(math.clamp((alcance - antes) / (prox.Inicio - antes), 0.02, 1), 0.3)
 	else
@@ -198,74 +213,77 @@ end
 
 function Hud.Iniciar()
 	local raiz = Kit.Principal
-	pecas.Esquerda = Novo("Frame", { Name = "Esquerda", Size = UDim2.new(0, 300, 1, 0), BackgroundTransparency = 1, Parent = raiz })
-	local cx, valor = pilula("Dinheiro", "$", Cor.Verde, 8, 264, 56, 34)
-	Novo("UIScale", { Parent = cx })
-	pecas.CaixaDinheiro, pecas.Dinheiro = cx, valor
-	valor.Size = UDim2.new(1, -78, 0.6, 0)
-	valor.TextColor3 = Cor.Dinheiro
-	pecas.Renda = Kit.Texto({ Nome = "Renda", Texto = "", Cor = Color3.fromRGB(214, 255, 205), Max = 17, Esp = 2, Alinhar = "Esq", Tam = UDim2.new(1, -78, 0.32, 0), Pos = UDim2.new(0, 63, 0.62, 0), Pai = cx })
-	local _, f = pilula("Forca", "💪", Cor.Laranja, 70, 150, 42, 26)
+	pecas.Raiz = raiz
+	-- números, embaixo à esquerda
+	local _, f = numero("Forca", "halter", Cor.Laranja, -100, 34, 30)
 	pecas.Forca = f
-	local _, a = pilula("Alcance", "🎣", Cor.Azul, 70, 150, 42, 26)
-	a.Parent.Position = UDim2.fromOffset(168, 70)
-	a.Parent.Size = UDim2.fromOffset(128, 42)
+	local _, a = numero("Alcance", "vara", Cor.Ciano, -62, 34, 30)
 	pecas.Alcance = a
-	pecas.Meta = Kit.Texto({ Nome = "Meta", Texto = "", Max = 17, Esp = 2, Alinhar = "Esq", Tam = UDim2.fromOffset(280, 20), Pos = UDim2.fromOffset(18, 117), Pai = pecas.Esquerda })
-	local barra, definir = Kit.Barra({ Nome = "BarraMeta", Tam = UDim2.fromOffset(284, 14), Pos = UDim2.fromOffset(12, 139), Cor = Cor.Azul, Canto = 7, Pai = pecas.Esquerda })
-	pecas.BarraMeta = definir
-	_ = barra
+	local cx, valor = numero("Dinheiro", "dinheiro", Cor.Dinheiro, -8, 50, 46)
+	pecas.CaixaDinheiro, pecas.Dinheiro = cx, valor
+	pecas.Renda = Kit.Texto({ Nome = "Renda", Texto = "", Cor = Color3.fromRGB(206, 255, 196), Max = 19, Ital = true, Esp = 2.5, Alinhar = "Esq", Tam = UDim2.fromOffset(170, 22), Pos = UDim2.new(0, 172, 1, -72), Pai = raiz })
 
-	pecas.Menu = Novo("Frame", { Name = "Menu", Size = UDim2.fromOffset(166, 340), Position = UDim2.fromOffset(12, 168), BackgroundTransparency = 1, Parent = pecas.Esquerda }, {
-		Novo("UIGridLayout", { CellSize = UDim2.fromOffset(74, 74), CellPadding = UDim2.fromOffset(12, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+	-- botões grandes, à esquerda
+	pecas.Menu = Novo("Frame", { Name = "Menu", Size = UDim2.fromOffset(184, 280), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.42, 0), BackgroundTransparency = 1, Parent = raiz }, {
+		Novo("UIListLayout", { Padding = UDim.new(0, 13), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
 	})
 	local function abre(nome)
 		return function()
 			Kit.Alternar(nome)
 		end
 	end
-	botaoMenu(pecas.Menu, 1, "🎒", "Mochila", Cor.Laranja, abre("Mochila"))
-	botaoMenu(pecas.Menu, 2, "📖", "Bestiário", Cor.Roxo, abre("Bestiario"))
-	botaoMenu(pecas.Menu, 3, "🎣", "Varas", Cor.Azul, abre("Varas"))
-	botaoMenu(pecas.Menu, 4, "🌟", "Renascer", Cor.Rosa, abre("Renascer"))
-	botaoMenu(pecas.Menu, 5, "🎁", "Prêmios", Cor.Vermelho, abre("Premios"))
-	botaoMenu(pecas.Menu, 6, "⚙️", "Ajustes", Cor.Cinza, abre("Ajustes"))
+	botaoGrande(1, "vara", "Varas", Cor.Verde, abre("Varas"))
+	botaoGrande(2, "livro", "Bestiário", Cor.Ciano, abre("Bestiario"))
+	botaoGrande(3, "mochila", "Mochila", Cor.Laranja, abre("Mochila"))
+	botaoGrande(4, "estrela", "Renascer", Cor.Roxo, abre("Renascer"))
+
+	-- quadradinhos, à direita
+	pecas.Lado = Novo("Frame", { Name = "Lado", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 52), Size = UDim2.fromOffset(142, 330), BackgroundTransparency = 1, Parent = raiz }, {
+		Novo("UIGridLayout", { CellSize = UDim2.fromOffset(64, 64), CellPadding = UDim2.fromOffset(13, 16), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Right, StartCorner = Enum.StartCorner.TopRight, FillDirectionMaxCells = 2 }),
+	})
+	botaoPequeno(1, "praia", "Praia", Cor.Ciano, function()
+		Hud.Ir("praia")
+	end)
+	botaoPequeno(2, "casa", "Base", Cor.Verde, function()
+		Hud.Ir("base")
+	end)
+	botaoPequeno(3, "presente", "Prêmios", Cor.Rosa, abre("Premios"))
+	botaoPequeno(4, "engrenagem", "Ajustes", Cor.Cinza, abre("Ajustes"))
 	local temPasse = false
 	for _, p in Config.Passes do
 		temPasse = temPasse or p.Id > 0
 	end
 	if temPasse then
-		botaoMenu(pecas.Menu, 7, "💎", "Passes", Cor.Verde, abre("Passes"))
+		botaoPequeno(5, "diamante", "Passes", Cor.Ciano, abre("Passes"))
 	end
 	Estado.Quando({ "Criador" }, function()
-		if Estado.Dados.Criador and not pecas.Menu:FindFirstChild("Criador") then
-			botaoMenu(pecas.Menu, 8, "🛠️", "Criador", Cor.Tinta, abre("Criador"))
+		if Estado.Dados.Criador and not pecas.Botoes.Criador then
+			botaoPequeno(6, "ferramenta", "Criador", Cor.Roxo, abre("Criador"))
 		end
 	end)
 
-	local dir = Novo("Frame", { Name = "Direita", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.46, 0), Size = UDim2.fromOffset(74, 166), BackgroundTransparency = 1, Parent = raiz }, { Novo("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }) })
-	botaoMenu(dir, 1, "🏖️", "Praia", Cor.Amarelo, function()
-		Hud.Ir("praia")
-	end)
-	botaoMenu(dir, 2, "🏡", "Base", Cor.Verde, function()
-		Hud.Ir("base")
-	end)
-
-	local topo = Novo("Frame", { Name = "Chips", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(560, 36), BackgroundTransparency = 1, Parent = raiz }, { Novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+	-- próxima área e chips, no alto
+	local barra, definir = Kit.Barra({ Nome = "BarraMeta", Tam = UDim2.fromOffset(400, 30), Pos = UDim2.new(0.5, 0, 0, 6), Ancora = Vector2.new(0.5, 0), Cor = Cor.Azul, Canto = 7, Esp = 4, Pai = raiz })
+	Kit.Filete(barra, 7, 1, 0.6)
+	pecas.BarraMeta = definir
+	pecas.CorMeta = barra.Cheio
+	pecas.Meta = Kit.Texto({ Nome = "Meta", Texto = "", Max = 20, Esp = 2.5, Tam = UDim2.new(1, -16, 0.92, 0), Pos = UDim2.new(0, 8, 0.04, 0), Z = 2, Pai = barra })
+	local topo = Novo("Frame", { Name = "Chips", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(560, 30), BackgroundTransparency = 1, Parent = raiz }, { Novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
 	for _, n in { "ChipClima", "ChipSorte" } do
-		local chip = Kit.Caixa({ Nome = n, Tam = UDim2.fromOffset(250, 36), Cor = Color3.fromRGB(40, 130, 60), Canto = 18, Esp = 2.5, Visivel = false, Pai = topo })
-		Kit.Texto({ Texto = "", Max = 20, Tam = UDim2.new(1, -24, 0.84, 0), Pos = UDim2.new(0, 12, 0.08, 0), Pai = chip })
+		local chip = Kit.Caixa({ Nome = n, Tam = UDim2.fromOffset(238, 30), Cor = Color3.fromRGB(38, 150, 60), Canto = 7, Esp = 3, Visivel = false, Pai = topo })
+		Kit.Filete(chip, 7, 1, 0.6)
+		Kit.Texto({ Texto = "", Max = 18, Tam = UDim2.new(1, -16, 0.88, 0), Pos = UDim2.new(0, 8, 0.06, 0), Pai = chip })
 		pecas[n] = chip
 	end
 
-	pecas.Acao = Kit.Botao({ Nome = "Acao", Texto = "", Cor = Cor.Verde, Tam = UDim2.fromOffset(360, 84), Pos = UDim2.new(0.5, 0, 1, -18), Ancora = Vector2.new(0.5, 1), Max = 34, Canto = 24, Esp = 4, Pai = raiz })
+	pecas.Acao = Kit.Botao({ Nome = "Acao", Texto = "", Cor = Cor.Verde, Tam = UDim2.fromOffset(350, 82), Pos = UDim2.new(0.5, 0, 1, -18), Ancora = Vector2.new(0.5, 1), Max = 35, Canto = 12, Esp = 5, Pai = raiz })
 	pecas.Acao.Visible = false
 	pecas.Acao.InputBegan:Connect(function(i)
 		if (i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch) and Hud.AoApertar then
 			Hud.AoApertar(i)
 		end
 	end)
-	pecas.Dica = Kit.Texto({ Nome = "DicaAcao", Texto = "", Max = 21, Tam = UDim2.fromOffset(620, 28), Pos = UDim2.new(0.5, 0, 1, -110), Ancora = Vector2.new(0.5, 1), Pai = raiz })
+	pecas.Dica = Kit.Texto({ Nome = "DicaAcao", Texto = "", Max = 21, Tam = UDim2.fromOffset(620, 28), Pos = UDim2.new(0.5, 0, 1, -108), Ancora = Vector2.new(0.5, 1), Pai = raiz })
 
 	Estado.Quando({ "Dinheiro", "Renda", "Forca", "Vara" }, atualizar)
 	local conta = 0
