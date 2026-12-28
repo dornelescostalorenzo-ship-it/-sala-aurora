@@ -62,7 +62,7 @@ function Adereco.Pegar(nome: string)
 	if Fabrica.Modo == "nenhum" then
 		return nil
 	end
-	local p = pedir(nome, NOMES[nome] or FORMAS[nome], 2)
+	local p = pedir(nome, NOMES[nome] or FORMAS[nome], 3)
 	return if p.Estado == "pronto" then p.Molde else nil
 end
 
@@ -130,13 +130,13 @@ function Adereco.Iniciar()
 		return if molde and molde.Pecas[1] then molde.Pecas[1].Parte else nil
 	end
 	for nome, d in FORMAS do
-		pedir(nome, d, 2)
+		pedir(nome, d, 3)
 	end
-	pedir("raios", NOMES.raios, 2)
+	pedir("raios", NOMES.raios, 3)
 	-- no computador, deixa todas as cinemáticas prontas quando a fábrica ficar livre
 	if not celular then
 		for _, r in Raridades.Lista do
-			Adereco.Aquecer(r.Id, 3)
+			Adereco.Aquecer(r.Id, 4)
 		end
 	end
 end

@@ -126,6 +126,7 @@ function Guia.Iniciar()
 			Kit.Anima(pulo, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
 		end
 		balao.Visible = true
+		balao.Position = UDim2.new(0.5, 14, 0, Hud.Livre())
 		texto.Text = if type(p.Texto) == "function" then p.Texto() else p.Texto
 		local alvo = p.Alvo and p.Alvo()
 		local mostrar = alvo ~= nil and livre and raiz ~= nil and (alvo - raiz.Position).Magnitude > 9

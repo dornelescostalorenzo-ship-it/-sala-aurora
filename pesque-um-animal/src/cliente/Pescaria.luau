@@ -121,7 +121,7 @@ local function criarSombra(pos: Vector3)
 		local r = math.max(1.4, 15 - t * 4)
 		local a = t * 1.7
 		local x, z = pos.X + math.sin(a) * r, pos.Z + math.cos(a) * r
-		raiz.CFrame = CF(x, Ondas.Altura(x, z) + 0.1, z) * ANG(0, a - math.pi / 2 + math.sin(t * 7) * 0.12, 0)
+		raiz.CFrame = CF(x, Ondas.Altura(x, z) + 0.22, z) * ANG(0, a - math.pi / 2 + math.sin(t * 7) * 0.12, 0)
 	end)
 	return m
 end
@@ -259,7 +259,7 @@ local function lancar(barra: number)
 	Voo.Caiu(r.Distancia, Areas.PorId[r.Area])
 	Camera.Campo(66, 0.6)
 	local onde = V3(r.X, Config.NivelAgua, Config.LinhaVermelhaZ - r.Distancia)
-	Ondas.Calmar(onde, 15)
+	Ondas.Calmar(onde, 30)
 	meu.Sombra = criarSombra(onde)
 	task.spawn(function() -- reticências vivas
 		local n = 0

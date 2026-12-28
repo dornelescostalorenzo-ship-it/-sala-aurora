@@ -205,6 +205,11 @@ local function chips()
 	end
 end
 
+-- Altura livre logo abaixo da barra da próxima área (os avisos de clima e sorte ficam ali no computador).
+function Hud.Livre(): number
+	return if not Kit.Celular and (pecas.ChipClima.Visible or pecas.ChipSorte.Visible) then 102 else 58
+end
+
 -- Moedas e texto subindo quando o cofre é coletado.
 function Hud.Coletou(valor: number)
 	local raiz = Hud.Raiz()
@@ -236,7 +241,8 @@ function Hud.Iniciar()
 		})
 	end
 	pecas.Menu = grade("Menu", 2, UDim2.fromOffset(18, 124), Vector2.new(0, 0))
-	pecas.Lado = grade("Lado", 1, UDim2.new(1, -18, 0, 214), Vector2.new(1, 0))
+	-- no computador o canto de cima à direita é da lista de jogadores do Roblox: os botões descem e os avisos vão para o meio
+	pecas.Lado = grade("Lado", 1, if Kit.Celular then UDim2.new(1, -18, 0, 214) else UDim2.new(1, -18, 0.5, 40), Vector2.new(1, 0))
 	local function abre(nome)
 		return function()
 			Kit.Alternar(nome)
@@ -274,7 +280,13 @@ function Hud.Iniciar()
 	pecas.Meta = Kit.Texto({ Nome = "Meta", Texto = "", Max = 22, Esp = 2.5, Alinhar = "Esq", Tam = UDim2.new(1, -168, 0.86, 0), Pos = UDim2.new(0, 36, 0.07, 0), Z = 2, Pai = barra })
 	pecas.MetaConta = Kit.Texto({ Nome = "Conta", Texto = "", Max = 22, Esp = 2.5, Alinhar = "Dir", Tam = UDim2.new(0, 122, 0.86, 0), Pos = UDim2.new(1, -134, 0.07, 0), Z = 2, Pai = barra })
 	pecas.CaixaMeta = Novo("Frame", { Name = "Emblema", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 2, 0.5, 0), Size = UDim2.fromOffset(62, 62), ZIndex = 3, Parent = barra })
-	local topo = Novo("Frame", { Name = "Chips", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 8), Size = UDim2.fromOffset(250, 90), BackgroundTransparency = 1, Parent = raiz }, { Novo("UIListLayout", { Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }) })
+	local lado = Enum.HorizontalAlignment.Right
+	local topo = Novo("Frame", { Name = "Chips", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 8), Size = UDim2.fromOffset(250, 90), BackgroundTransparency = 1, Parent = raiz })
+	if not Kit.Celular then
+		lado = Enum.HorizontalAlignment.Center
+		topo.AnchorPoint, topo.Position, topo.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 14, 0, 56), UDim2.fromOffset(460, 36)
+	end
+	Novo("UIListLayout", { Padding = UDim.new(0, 10), FillDirection = if Kit.Celular then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal, HorizontalAlignment = lado, SortOrder = Enum.SortOrder.LayoutOrder, Parent = topo })
 	pecas.ChipClima = Novo("Frame", { Name = "ChipClima", BackgroundTransparency = 1, LayoutOrder = 1, Size = UDim2.fromOffset(250, 36), Visible = false, Parent = topo })
 	pecas.ChipSorte, pecas.TextoSorte = Kit.Pilula({ Nome = "ChipSorte", Icone3D = "trevo", Cor = Cor.Dinheiro, Ordem = 2, Tam = UDim2.fromOffset(188, 36), Max = 20, Visivel = false, Pai = topo })
 

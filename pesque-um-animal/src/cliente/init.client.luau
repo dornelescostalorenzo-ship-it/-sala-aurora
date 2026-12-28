@@ -85,14 +85,17 @@ if not eu.Character then
 	eu.CharacterAdded:Wait()
 end
 -- a cortina só sobe com a vizinhança montada (ou depois de alguns segundos); enquanto isso a Fábrica trabalha mais
-local fim = os.clock() + 9
+local comeco = os.clock()
 Fabrica.Folga = 5
 repeat
 	task.wait(0.1)
-	local k = Cenario.Progresso(110)
+	-- o que cerca a base precisa estar pronto; o caminho até a praia ganha alguns segundos a mais
+	local perto, caminho = Cenario.Progresso(110), Cenario.Progresso(260)
+	local k = perto * 0.6 + caminho * 0.4
+	local passou = os.clock() - comeco
 	situacao.Text = `Montando a fazenda... {math.floor(k * 100)}%`
 	encher(math.max(k, 0.03), 0.1)
-until k >= 0.99 or os.clock() > fim
+until (perto >= 0.99 and (caminho >= 0.9 or passou > 7)) or passou > 11
 Fabrica.Folga = 1
 task.wait(0.2)
 -- abre crescendo e sumindo

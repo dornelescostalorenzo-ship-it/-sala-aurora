@@ -32,10 +32,11 @@ local Fabrica = {
 }
 
 local MAX_TRI = 19000 -- o limite do Roblox é 20.000 triângulos por malha
-local MAX_VIVOS = if celular then 2 else 4 -- quantos EditableMesh abertos ao mesmo tempo
+-- quantos EditableMesh abertos ao mesmo tempo, e quantos triângulos somados neles (a memória para malhas editáveis é curta)
+local MAX_VIVOS, MAX_ABERTOS = if celular then 4 else 8, if celular then 24000 else 60000
 local GUARDADOS = if celular then 130 else 420 -- moldes na memória; passou disso, sai o que não é usado há mais tempo
--- segundos por quadro conforme a prioridade do pedido (1 = revelação, 2 = perto, 3 = resto)
-local TEMPO = if celular then { 0.009, 0.0045, 0.003 } else { 0.012, 0.006, 0.0045 }
+-- segundos por quadro conforme a prioridade do pedido (1 = revelação e botões, 2 = perto, 3 = resto, 4 = deixar pronto para depois)
+local TEMPO = if celular then { 0.009, 0.0045, 0.003, 0.002 } else { 0.012, 0.006, 0.0045, 0.003 }
 
 -- MATERIAIS: "Fabric", "Neon", "Glass0.35" (o número é a transparência)... -----------------------------------------
 local LISOS = { SmoothPlastic = true, Neon = true, Glass = true, ForceField = true }
@@ -240,7 +241,7 @@ end
 	Peças de um molde: { Parte = MeshPart, Pos = centro (na junta), Tam = tamanho original } ]]
 local pedidos: { [string]: any } = {}
 local fila: { any } = {}
-local numero, vivos, quantos = 0, 0, 0
+local numero, vivos, abertos, quantos = 0, 0, 0, 0
 local fio: thread?
 local limite = 0
 local relogio = 0
@@ -291,20 +292,30 @@ local function produzir(p, m, nome: string, o, guardar)
 	end
 	for _, l in lotes do
 		for t0 = 1, l.N, MAX_TRI do
-			while vivos >= MAX_VIVOS do
+			local t1 = math.min(t0 + MAX_TRI - 1, l.N)
+			local meus = t1 - t0 + 1
+			while vivos > 0 and (vivos >= MAX_VIVOS or abertos + meus > MAX_ABERTOS) do
 				coroutine.yield("espera")
 			end
-			local t1 = math.min(t0 + MAX_TRI - 1, l.N)
 			local em, centro, tam = assar(m, l.Lista, t0, t1, { Branco = neon, Cor = o.Cor, PorLugar = o.PorLugar, Uv = uv })
+			for _ = 1, 240 do -- sem memória agora? espera as outras malhas fecharem e tenta de novo
+				if em then
+					break
+				end
+				coroutine.yield("espera")
+				em, centro, tam = assar(m, l.Lista, t0, t1, { Branco = neon, Cor = o.Cor, PorLugar = o.PorLugar, Uv = uv })
+			end
 			if not em then
 				p.Erro = "sem memória para mais malhas"
 				return
 			end
 			vivos += 1
+			abertos += meus
 			p.Faltam += 1
 			task.spawn(function()
 				local ok, peca = pcall(virarPeca, em)
 				vivos -= 1
+				abertos -= meus
 				if Fabrica.Modo == "conteudo" or not ok then
 					em:Destroy()
 				end
@@ -486,11 +497,11 @@ function Fabrica.Iniciar()
 			end
 			return
 		end
-		local pri = if Fabrica.Atual then Fabrica.Atual.Pri else 3
+		local pri = if Fabrica.Atual then Fabrica.Atual.Pri else 4
 		for _, p in fila do
 			pri = math.min(pri, p.Pri)
 		end
-		limite = os.clock() + TEMPO[math.clamp(pri, 1, 3)] * Fabrica.Folga
+		limite = os.clock() + TEMPO[math.clamp(pri, 1, 4)] * Fabrica.Folga
 		repeat
 			local ok, motivo = coroutine.resume(fio :: thread)
 			if not ok then

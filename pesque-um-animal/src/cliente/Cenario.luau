@@ -26,7 +26,7 @@ local Cenario = { Tintas = {} :: { [string]: (BasePart, Instance) -> () } }
 local PERTO, MEIO = if celular then 120 else 170, if celular then 240 else 520
 local ALTO, BAIXO = if celular then 1 else 2, 1
 local TEMPO = if celular then 0.0015 else 0.0025 -- segundos por quadro para clonar peças
-local PEDIDOS = 3 -- moldes na fila da Fábrica ao mesmo tempo
+local PEDIDOS = if celular then 4 else 6 -- moldes na fila da Fábrica ao mesmo tempo
 local FUNDO = { parede = true } -- tipos que têm uma versão para muito longe
 local SEMPRE = { nuvem = true, planeta = not celular, vulcao = not celular, templo = not celular, castelogelo = not celular } -- silhuetas que nunca voltam a ser bloco
 local SEM_SOMBRA = { capim = true, flor = true, concha = true, estrela = true, espuma = true, duna = true, vaga = true, pocalava = true, placagelo = true, estrelinha = true, nuvem = true, voragem = true, leira = true, trilha = true, deck = true, calcada = true }
@@ -286,7 +286,7 @@ local function moldesDe(v, q: number): string
 	for _, m in v.M do
 		local p = moldes[chaveDe(m, q)]
 		if not p and pedindo < PEDIDOS then
-			p = pedir(m, q)
+			p = pedir(m, q, if v.D < PERTO then 2 else 3) -- o que está à vista passa na frente
 		end
 		if not p or p.Estado == "fila" or p.Estado == "fazendo" then
 			estado = "falta"
@@ -339,7 +339,7 @@ local function aquecer()
 			if v.Fundo and v.Longe then
 				q = math.max(ALTO - 1, 0)
 			end
-			pedir(m, q)
+			pedir(m, q, 4)
 		end
 	end
 end

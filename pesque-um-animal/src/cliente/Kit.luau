@@ -12,6 +12,7 @@ local Sons = require(script.Parent.Sons)
 
 local Kit = { Maiusculas = Formatar.Maiusculas }
 local celular = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+Kit.Celular = celular
 
 local hex = Color3.fromHex
 local BRANCO = Color3.new(1, 1, 1)

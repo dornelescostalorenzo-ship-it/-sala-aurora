@@ -118,7 +118,7 @@ function Avisos.Anunciar(d)
 end
 
 function Avisos.Iniciar()
-	pilha = Novo("Frame", { Name = "Avisos", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 128), Size = UDim2.fromOffset(820, 220), BackgroundTransparency = 1, Parent = Kit.Topo }, {
+	pilha = Novo("Frame", { Name = "Avisos", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if Kit.Celular then 134 else 178), Size = UDim2.fromOffset(820, 220), BackgroundTransparency = 1, Parent = Kit.Topo }, {
 		Novo("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
 	})
 end
