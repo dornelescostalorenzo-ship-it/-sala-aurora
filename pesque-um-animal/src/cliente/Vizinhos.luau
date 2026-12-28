@@ -39,7 +39,7 @@ local function pesca(d)
 	end
 	m.Parent = Fx.Pasta
 	-- nome em cima
-	local g = Kit.Novo("BillboardGui", { Size = UDim2.fromScale(11, 3.2), StudsOffsetWorldSpace = V3(0, m:GetAttribute("Topo") + 2, 0), MaxDistance = 200, LightInfluence = 0, Parent = m.PrimaryPart })
+	local g = Kit.Novo("BillboardGui", { Size = UDim2.fromScale(11, 3.2), StudsOffsetWorldSpace = V3(0, m:GetAttribute("Topo") + 2, 0), MaxDistance = 200, DistanceLowerLimit = 30, LightInfluence = 0, Parent = m.PrimaryPart })
 	Kit.Texto({ Texto = a.Nome, Max = 60, Tam = UDim2.fromScale(1, 0.56), Pai = g })
 	Kit.Texto({ Texto = rar.Nome, Cor = cor, Max = 50, Tam = UDim2.fromScale(1, 0.42), Pos = UDim2.fromScale(0, 0.57), Pai = g })
 	local inicio = os.clock()

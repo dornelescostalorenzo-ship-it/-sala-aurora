@@ -239,6 +239,8 @@ function P.flutuante(peca, altura, larg, alt, linhas, distancia)
 	g.Size = UDim2.fromScale(larg, alt)
 	g.StudsOffsetWorldSpace = V3(0, altura, 0)
 	g.MaxDistance = distancia or 170
+	-- de perto a placa para de crescer
+	g.DistanceLowerLimit = 48
 	g.LightInfluence = 0
 	g.Parent = peca
 	for i, l in linhas do

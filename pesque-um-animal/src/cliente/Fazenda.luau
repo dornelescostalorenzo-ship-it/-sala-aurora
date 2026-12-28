@@ -44,7 +44,7 @@ pasta.Parent = workspace
 
 -- PLACAS FLUTUANTES ----------------------------------------------------------------------
 local function placa(adornee: BasePart, altura: number, larg: number, alt: number, distancia: number, linhas)
-	local g = Kit.Novo("BillboardGui", { Name = "Placa", Size = UDim2.fromScale(larg, alt), StudsOffsetWorldSpace = V3(0, altura, 0), MaxDistance = distancia, LightInfluence = 0, Adornee = adornee })
+	local g = Kit.Novo("BillboardGui", { Name = "Placa", Size = UDim2.fromScale(larg, alt), StudsOffsetWorldSpace = V3(0, altura, 0), MaxDistance = distancia, DistanceLowerLimit = distancia * 0.4, LightInfluence = 0, Adornee = adornee })
 	local textos = {}
 	for _, l in linhas do
 		textos[l.Nome] = Kit.Texto({ Nome = l.Nome, Texto = l.Texto or "", Cor = l.Cor, Max = 60, Esp = l.Esp or 2.5, Tam = UDim2.fromScale(1, l.H), Pos = UDim2.fromScale(0, l.Y), Pai = g })
@@ -306,7 +306,7 @@ local function vestirDono(base)
 		return
 	end
 	local meu = id == eu.UserId
-	local g = Kit.Novo("BillboardGui", { Name = "Dono", Size = UDim2.fromScale(if meu then 13 else 11, if meu then 3 else 8), StudsOffsetWorldSpace = V3(0, if meu then 7 else 9.5, 0), MaxDistance = if meu then 900 else 240, LightInfluence = 0, AlwaysOnTop = meu, Adornee = base.Modelo.Placa })
+	local g = Kit.Novo("BillboardGui", { Name = "Dono", Size = UDim2.fromScale(if meu then 13 else 11, if meu then 3 else 8), StudsOffsetWorldSpace = V3(0, if meu then 7 else 9.5, 0), MaxDistance = if meu then 900 else 240, DistanceLowerLimit = 45, LightInfluence = 0, AlwaysOnTop = meu, Adornee = base.Modelo.Placa })
 	if meu then
 		-- uma casinha gira em cima do portão
 		Kit.Texto({ Texto = "SUA BASE", Max = 60, Esp = 3, Cor = Kit.Cor.Dinheiro, Pai = g })
@@ -347,10 +347,10 @@ local function placasMinhas(base)
 		return
 	end
 	local m = base.Modelo
-	local cofre, _ = placa(m.Cofre, 8.4, 12, 4.6, 130, { { Nome = "Valor", H = 0.62, Y = 0, Cor = Kit.Cor.Dinheiro, Esp = 3.5 }, { Nome = "Dica", H = 0.34, Y = 0.64, Texto = "pise para receber" } })
-	local cercado, _ = placa(m.MelhoriaCercado, 3, 7, 1.7, 90, { { Nome = "Titulo", H = 1, Y = 0, Texto = "+2 VAGAS", Cor = Color3.fromRGB(110, 215, 255) } })
-	local treino, _ = placa(m.Treino.MelhoriaTreino, 3, 8, 1.7, 90, { { Nome = "Titulo", H = 1, Y = 0, Texto = "MELHORAR", Cor = Color3.fromRGB(125, 255, 95) } })
-	local tranca, _ = placa(m.Tranca.PrimaryPart, 3, 7, 2.2, 70, { { Nome = "Texto", H = 1, Y = 0, Texto = "TRANCAR BASE" } })
+	local cofre, _ = placa(m.Cofre, 5.6, 9, 3.4, 62, { { Nome = "Valor", H = 0.62, Y = 0, Cor = Kit.Cor.Dinheiro, Esp = 3.5 }, { Nome = "Dica", H = 0.34, Y = 0.64, Texto = "pise para receber" } })
+	local cercado, _ = placa(m.MelhoriaCercado, 3, 6, 1.5, 46, { { Nome = "Titulo", H = 1, Y = 0, Texto = "+2 VAGAS", Cor = Color3.fromRGB(110, 215, 255) } })
+	local treino, _ = placa(m.Treino.MelhoriaTreino, 3, 6.5, 1.5, 46, { { Nome = "Titulo", H = 1, Y = 0, Texto = "MELHORAR", Cor = Color3.fromRGB(125, 255, 95) } })
+	local tranca, _ = placa(m.Tranca.PrimaryPart, 3, 5.5, 1.8, 40, { { Nome = "Texto", H = 1, Y = 0, Texto = "TRANCAR BASE" } })
 	base.Placas = { Cofre = cofre, Cercado = cercado, Treino = treino, Tranca = tranca }
 end
 
